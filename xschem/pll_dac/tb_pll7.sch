@@ -46,14 +46,16 @@ device=resistor
 m=1}
 C {gnd.sym} 480 -170 0 0 {name=l4 lab=GND}
 C {gnd.sym} 410 -80 0 0 {name=l5 lab=GND}
-C {devices/code_shown.sym} 590 -250 0 0 {name=MODELS only_toplevel=true
+C {devices/code_shown.sym} 570 -350 0 0 {name=MODELS only_toplevel=true
 format="tcleval( @value )"
 value="
+.param cap_nmos_03v3_b_corner=1
+.subckt cap_nmos_03v3_b 1 2 c_width=1e-6 c_length=1e-6 dtemp=0 cvar1=0.002458 cvar2=0.001533 cvar3=1.515152 cvar4=0.560606
+c_moscap 1 2 c='cap_nmos_03v3_b_corner*c_length*c_width*(cvar1+cvar2*tanh(cvar3*v(1,2)+cvar4))'
+.ends
 .include $::180MCU_MODELS/design.ngspice
 .lib $::180MCU_MODELS/sm141064.ngspice typical
 .lib $::180MCU_MODELS/sm141064.ngspice res_typical
-.lib $::180MCU_MODELS/sm141064.ngspice cap_mim
-.lib $::180MCU_MODELS/sm141064.ngspice mimcap_typical
 "}
 C {devices/code_shown.sym} 600 -80 0 0 {name=NGSPICE only_toplevel=true value="
 .ic v(x2.n0)=0 v(x2.n1)=3.3 v(x2.n2)=0 v(x2.n3)=3.3 v(x2.n4)=0
@@ -97,7 +99,7 @@ C {gnd.sym} -590 60 0 0 {name=l8 lab=GND}
 C {gnd.sym} -780 70 0 0 {name=l9 lab=GND}
 C {gnd.sym} -780 230 0 0 {name=l10 lab=GND}
 C {gnd.sym} -590 210 0 0 {name=l11 lab=GND}
-C {GF180-PLL/analog/vco/vco_core.sym} 20 20 0 0 {name=x2}
+C {../analog/vco/vco_core.sym} 20 20 0 0 {name=x2}
 C {lab_pin.sym} 170 10 0 1 {name=p2 lab=VDD}
 C {lab_pin.sym} -130 10 0 0 {name=p5 lab=vctrl}
 C {lab_pin.sym} 170 30 0 1 {name=p7 lab=vco_out}

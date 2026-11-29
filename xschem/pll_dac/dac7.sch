@@ -10,7 +10,7 @@ lab=vctrl}
 N -80 -210 20 -210 {
 lab=vctrl}
 N 20 -140 20 -130 {
-lab=#net1}
+lab=VSS}
 C {lab_pin.sym} -80 -250 0 1 {name=p1 lab=VDD}
 C {lab_pin.sym} -380 -250 0 0 {name=p2 lab=b[6:0]}
 C {lab_pin.sym} -80 -230 0 1 {name=p3 lab=VSS}
@@ -81,10 +81,10 @@ C {iopin.sym} -490 260 2 0 {name=p27 lab=VSS}
 C {opin.sym} -490 300 2 0 {name=p28 lab=vctrl}
 C {pll_dac/sw_inv7.sym} -230 -140 0 0 {name=XOL1}
 C {pll_dac/r2r7.sym} -230 -230 0 0 {name=x2}
-C {symbols/cap_mim_2f0fF.sym} 20 -170 0 0 {name=C1
-W=12.3e-6
-L=12.3e-6
-model=cap_mim_2f0fF
+C {lab_pin.sym} 20 -130 0 1 {name=p29 lab=VSS}
+C {pll_dac/cap_nmos_03v3_b_nom.sym} 20 -170 0 0 {name=C1
+W=8.8e-6
+L=8.8e-6
+model=cap_nmos_03v3_b
 spiceprefix=X
 m=1}
-C {lab_pin.sym} 20 -130 0 1 {name=p29 lab=VSS}
