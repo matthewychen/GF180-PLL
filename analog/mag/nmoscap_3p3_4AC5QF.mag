@@ -1,0 +1,72 @@
+magic
+tech gf180mcuD
+magscale 1 10
+timestamp 1795923660
+<< nwell >>
+rect -1112 -1116 1112 1116
+<< pwell >>
+rect -1274 1116 1274 1236
+rect -1274 -1116 -1112 1116
+rect 1112 -1116 1274 1116
+rect -1274 -1236 1274 -1116
+<< psubdiff >>
+rect -1250 1140 1250 1212
+rect -1250 1096 -1178 1140
+rect -1250 -1096 -1237 1096
+rect -1191 -1096 -1178 1096
+rect 1178 1096 1250 1140
+rect -1250 -1140 -1178 -1096
+rect 1178 -1096 1191 1096
+rect 1237 -1096 1250 1096
+rect 1178 -1140 1250 -1096
+rect -1250 -1212 1250 -1140
+<< nsubdiff >>
+rect -1088 987 -1000 1000
+rect -1088 -987 -1075 987
+rect -1029 -987 -1000 987
+rect -1088 -1000 -1000 -987
+rect 1000 987 1088 1000
+rect 1000 -987 1029 987
+rect 1075 -987 1088 987
+rect 1000 -1000 1088 -987
+<< psubdiffcont >>
+rect -1237 -1096 -1191 1096
+rect 1191 -1096 1237 1096
+<< nsubdiffcont >>
+rect -1075 -987 -1029 987
+rect 1029 -987 1075 987
+<< nvaractor >>
+rect -1000 -1000 1000 1000
+<< polysilicon >>
+rect -1000 1079 1000 1092
+rect -1000 1033 -987 1079
+rect 987 1033 1000 1079
+rect -1000 1000 1000 1033
+rect -1000 -1033 1000 -1000
+rect -1000 -1079 -987 -1033
+rect 987 -1079 1000 -1033
+rect -1000 -1092 1000 -1079
+<< polycontact >>
+rect -987 1033 987 1079
+rect -987 -1079 987 -1033
+<< metal1 >>
+rect -1237 1153 1237 1199
+rect -1237 1096 -1191 1153
+rect 1191 1096 1237 1153
+rect -998 1033 -987 1079
+rect 987 1033 998 1079
+rect -1075 987 -1029 998
+rect -1075 -998 -1029 -987
+rect 1029 987 1075 998
+rect 1029 -998 1075 -987
+rect -998 -1079 -987 -1033
+rect 987 -1079 998 -1033
+rect -1237 -1153 -1191 -1096
+rect 1191 -1153 1237 -1096
+rect -1237 -1199 1237 -1153
+<< properties >>
+string FIXED_BBOX -1214 -1176 1214 1176
+string gencell nmoscap_3p3
+string library gf180mcu
+string parameters w 10.0 l 10.0 m 1 nf 1 diffcov 100 polycov 100 guard 1 glc 1 grc 1 gtc 0 gbc 0 tbcov 100 rlcov 100 topc 1 botc 1 poverlap 0 doverlap 1 lmin 0.28 wmin 0.22 class mosfet full_metal 1 compatible {nmoscap_3p3 nmoscap_6p0}
+<< end >>
