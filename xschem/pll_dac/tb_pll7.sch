@@ -49,9 +49,9 @@ C {gnd.sym} 410 -80 0 0 {name=l5 lab=GND}
 C {devices/code_shown.sym} 570 -350 0 0 {name=MODELS only_toplevel=true
 format="tcleval( @value )"
 value="
-.param cap_nmos_03v3_b_corner=1
-.subckt cap_nmos_03v3_b 1 2 c_width=1e-6 c_length=1e-6 dtemp=0 cvar1=0.002458 cvar2=0.001533 cvar3=1.515152 cvar4=0.560606
-c_moscap 1 2 c='cap_nmos_03v3_b_corner*c_length*c_width*(cvar1+cvar2*tanh(cvar3*v(1,2)+cvar4))'
+.param cap_nmos_03v3_corner=1
+.subckt cap_nmos_03v3 1 2 c_width=1e-6 c_length=1e-6 dtemp=0 cvar1=0.002003 cvar2=0.00198 cvar3=6.25 cvar4=-3.9375
+c_moscap 1 2 c='cap_nmos_03v3_corner*c_length*c_width*(cvar1+cvar2*tanh(cvar3*v(1,2)+cvar4))'
 .ends
 .include $::180MCU_MODELS/design.ngspice
 .lib $::180MCU_MODELS/sm141064.ngspice typical

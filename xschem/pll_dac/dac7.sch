@@ -82,9 +82,9 @@ C {opin.sym} -490 300 2 0 {name=p28 lab=vctrl}
 C {pll_dac/sw_inv7.sym} -230 -140 0 0 {name=XOL1}
 C {pll_dac/r2r7.sym} -230 -230 0 0 {name=x2}
 C {lab_pin.sym} 20 -130 0 1 {name=p29 lab=VSS}
-C {pll_dac/cap_nmos_03v3_b_nom.sym} 20 -170 0 0 {name=C1
-W=8.8e-6
-L=8.8e-6
-model=cap_nmos_03v3_b
+C {pll_dac/cap_nmos_03v3_nom.sym} 20 -170 0 0 {name=C1
+W=10e-6
+L=10e-6
+model=cap_nmos_03v3
 spiceprefix=X
 m=1}
