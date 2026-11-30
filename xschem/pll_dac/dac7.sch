@@ -5,12 +5,9 @@ K {}
 V {}
 S {}
 E {}
-N 20 -210 20 -200 {
-lab=vctrl}
-N -80 -210 20 -210 {
-lab=vctrl}
-N 20 -140 20 -130 {
-lab=#net1}
+N 240 90 260 90 {}
+N 260 60 260 90 {}
+N 240 60 260 60 {}
 C {lab_pin.sym} -80 -250 0 1 {name=p1 lab=VDD}
 C {lab_pin.sym} -380 -250 0 0 {name=p2 lab=b[6:0]}
 C {lab_pin.sym} -80 -230 0 1 {name=p3 lab=VSS}
@@ -81,10 +78,30 @@ C {iopin.sym} -490 260 2 0 {name=p27 lab=VSS}
 C {opin.sym} -490 300 2 0 {name=p28 lab=vctrl}
 C {pll_dac/sw_inv7.sym} -230 -140 0 0 {name=XOL1}
 C {pll_dac/r2r7.sym} -230 -230 0 0 {name=x2}
-C {symbols/cap_mim_2f0fF.sym} 20 -170 0 0 {name=C1
-W=12.3e-6
-L=12.3e-6
-model=cap_mim_2f0fF
+C {symbols/ppolyf_u_1k.sym} -180 90 0 0 {name=RDD[1:0]
+W=1u
+L=61u
+model=ppolyf_u_1k
 spiceprefix=X
 m=1}
-C {lab_pin.sym} 20 -130 0 1 {name=p29 lab=VSS}
+C {lab_pin.sym} -200 90 0 0 {name=p30 lab=VSS}
+C {lab_pin.sym} -180 60 0 0 {name=p31 lab=VSS}
+C {lab_pin.sym} -180 120 0 0 {name=p32 lab=VSS}
+C {symbols/pfet_03v3.sym} 220 90 0 0 {name=MC
+L=10u
+W=10u
+nf=1
+m=1
+ad="'int((nf+1)/2) * W/nf * 0.18u'"
+pd="'2*int((nf+1)/2) * (W/nf + 0.18u)'"
+as="'int((nf+2)/2) * W/nf * 0.18u'"
+ps="'2*int((nf+2)/2) * (W/nf + 0.18u)'"
+nrd="'0.18u / W'" nrs="'0.18u / W'"
+sa=0 sb=0 sd=0
+model=pfet_03v3
+spiceprefix=X
+}
+C {lab_pin.sym} 200 90 2 1 {name=p29 lab=vctrl}
+C {lab_pin.sym} 240 60 0 1 {name=p33 lab=VDD}
+C {lab_pin.sym} -80 -160 0 1 {name=p34 lab=VDD}
+C {lab_pin.sym} 240 120 0 1 {name=p35 lab=VDD}
