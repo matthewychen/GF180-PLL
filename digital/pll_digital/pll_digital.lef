@@ -6,17 +6,17 @@ MACRO pll_digital
   CLASS BLOCK ;
   FOREIGN pll_digital ;
   ORIGIN 0.000 0.000 ;
-  SIZE 220.000 BY 200.000 ;
+  SIZE 300.000 BY 140.000 ;
   PIN VDD
     DIRECTION INOUT ;
     USE POWER ;
     PORT
       LAYER Metal4 ;
-        RECT 22.240 15.380 23.840 184.540 ;
+        RECT 22.240 15.380 23.840 121.820 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 175.840 15.380 177.440 184.540 ;
+        RECT 175.840 15.380 177.440 121.820 ;
     END
   END VDD
   PIN VSS
@@ -24,11 +24,11 @@ MACRO pll_digital
     USE GROUND ;
     PORT
       LAYER Metal4 ;
-        RECT 25.540 15.380 27.140 184.540 ;
+        RECT 25.540 15.380 27.140 121.820 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 179.140 15.380 180.740 184.540 ;
+        RECT 179.140 15.380 180.740 121.820 ;
     END
   END VSS
   PIN clk
@@ -36,8 +36,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNAGATEAREA 4.738000 ;
     PORT
-      LAYER Metal3 ;
-        RECT 0.000 175.840 0.560 176.400 ;
+      LAYER Metal2 ;
+        RECT 278.880 139.440 279.440 140.000 ;
     END
   END clk
   PIN clk_out
@@ -45,8 +45,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 0.000 80.640 0.560 81.200 ;
+      LAYER Metal2 ;
+        RECT 20.160 139.440 20.720 140.000 ;
     END
   END clk_out
   PIN code[0]
@@ -54,8 +54,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 78.400 220.000 78.960 ;
+      LAYER Metal2 ;
+        RECT 20.160 0.000 20.720 0.560 ;
     END
   END code[0]
   PIN code[1]
@@ -63,8 +63,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 118.720 220.000 119.280 ;
+      LAYER Metal2 ;
+        RECT 57.120 0.000 57.680 0.560 ;
     END
   END code[1]
   PIN code[2]
@@ -72,8 +72,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 126.560 220.000 127.120 ;
+      LAYER Metal2 ;
+        RECT 94.080 0.000 94.640 0.560 ;
     END
   END code[2]
   PIN code[3]
@@ -81,8 +81,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 123.200 220.000 123.760 ;
+      LAYER Metal2 ;
+        RECT 131.040 0.000 131.600 0.560 ;
     END
   END code[3]
   PIN code[4]
@@ -90,8 +90,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 127.680 220.000 128.240 ;
+      LAYER Metal2 ;
+        RECT 168.000 0.000 168.560 0.560 ;
     END
   END code[4]
   PIN code[5]
@@ -99,8 +99,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNADIFFAREA 0.897600 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 128.800 220.000 129.360 ;
+      LAYER Metal2 ;
+        RECT 204.960 0.000 205.520 0.560 ;
     END
   END code[5]
   PIN code[6]
@@ -109,7 +109,7 @@ MACRO pll_digital
     ANTENNADIFFAREA 0.897600 ;
     PORT
       LAYER Metal2 ;
-        RECT 138.880 199.440 139.440 200.000 ;
+        RECT 241.920 0.000 242.480 0.560 ;
     END
   END code[6]
   PIN ki_sel[0]
@@ -118,7 +118,7 @@ MACRO pll_digital
     ANTENNAGATEAREA 0.498500 ;
     PORT
       LAYER Metal2 ;
-        RECT 58.240 0.000 58.800 0.560 ;
+        RECT 94.080 139.440 94.640 140.000 ;
     END
   END ki_sel[0]
   PIN ki_sel[1]
@@ -127,7 +127,7 @@ MACRO pll_digital
     ANTENNAGATEAREA 0.498500 ;
     PORT
       LAYER Metal2 ;
-        RECT 62.720 0.000 63.280 0.560 ;
+        RECT 131.040 139.440 131.600 140.000 ;
     END
   END ki_sel[1]
   PIN kp_sel[0]
@@ -135,8 +135,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNAGATEAREA 0.498500 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 85.120 220.000 85.680 ;
+      LAYER Metal2 ;
+        RECT 168.000 139.440 168.560 140.000 ;
     END
   END kp_sel[0]
   PIN kp_sel[1]
@@ -144,8 +144,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNAGATEAREA 0.498500 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 86.240 220.000 86.800 ;
+      LAYER Metal2 ;
+        RECT 204.960 139.440 205.520 140.000 ;
     END
   END kp_sel[1]
   PIN lock
@@ -154,7 +154,7 @@ MACRO pll_digital
     ANTENNADIFFAREA 0.897600 ;
     PORT
       LAYER Metal2 ;
-        RECT 162.400 199.440 162.960 200.000 ;
+        RECT 57.120 139.440 57.680 140.000 ;
     END
   END lock
   PIN rst_n
@@ -162,8 +162,8 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNAGATEAREA 1.102000 ;
     PORT
-      LAYER Metal3 ;
-        RECT 219.440 53.760 220.000 54.320 ;
+      LAYER Metal2 ;
+        RECT 241.920 139.440 242.480 140.000 ;
     END
   END rst_n
   PIN vco_clk
@@ -171,47 +171,95 @@ MACRO pll_digital
     USE SIGNAL ;
     ANTENNAGATEAREA 4.738000 ;
     PORT
-      LAYER Metal3 ;
-        RECT 0.000 147.840 0.560 148.400 ;
+      LAYER Metal2 ;
+        RECT 278.880 0.000 279.440 0.560 ;
     END
   END vco_clk
   OBS
       LAYER Nwell ;
-        RECT 6.290 15.250 213.230 184.670 ;
+        RECT 6.290 119.360 293.310 121.950 ;
+      LAYER Pwell ;
+        RECT 6.290 115.840 293.310 119.360 ;
+      LAYER Nwell ;
+        RECT 6.290 111.520 293.310 115.840 ;
+      LAYER Pwell ;
+        RECT 6.290 108.000 293.310 111.520 ;
+      LAYER Nwell ;
+        RECT 6.290 103.680 293.310 108.000 ;
+      LAYER Pwell ;
+        RECT 6.290 100.160 293.310 103.680 ;
+      LAYER Nwell ;
+        RECT 6.290 95.840 293.310 100.160 ;
+      LAYER Pwell ;
+        RECT 6.290 92.320 293.310 95.840 ;
+      LAYER Nwell ;
+        RECT 6.290 88.000 293.310 92.320 ;
+      LAYER Pwell ;
+        RECT 6.290 84.480 293.310 88.000 ;
+      LAYER Nwell ;
+        RECT 6.290 80.160 293.310 84.480 ;
+      LAYER Pwell ;
+        RECT 6.290 76.640 293.310 80.160 ;
+      LAYER Nwell ;
+        RECT 6.290 72.320 293.310 76.640 ;
+      LAYER Pwell ;
+        RECT 6.290 68.800 293.310 72.320 ;
+      LAYER Nwell ;
+        RECT 6.290 64.480 293.310 68.800 ;
+      LAYER Pwell ;
+        RECT 6.290 60.960 293.310 64.480 ;
+      LAYER Nwell ;
+        RECT 6.290 56.640 293.310 60.960 ;
+      LAYER Pwell ;
+        RECT 6.290 53.120 293.310 56.640 ;
+      LAYER Nwell ;
+        RECT 6.290 48.800 293.310 53.120 ;
+      LAYER Pwell ;
+        RECT 6.290 45.280 293.310 48.800 ;
+      LAYER Nwell ;
+        RECT 6.290 40.960 293.310 45.280 ;
+      LAYER Pwell ;
+        RECT 6.290 37.440 293.310 40.960 ;
+      LAYER Nwell ;
+        RECT 6.290 33.120 293.310 37.440 ;
+      LAYER Pwell ;
+        RECT 6.290 29.600 293.310 33.120 ;
+      LAYER Nwell ;
+        RECT 6.290 25.280 293.310 29.600 ;
+      LAYER Pwell ;
+        RECT 6.290 21.760 293.310 25.280 ;
+      LAYER Nwell ;
+        RECT 6.290 17.440 293.310 21.760 ;
+      LAYER Pwell ;
+        RECT 6.290 15.250 293.310 17.440 ;
       LAYER Metal1 ;
-        RECT 6.720 15.380 212.800 184.540 ;
+        RECT 6.720 15.380 292.880 121.820 ;
       LAYER Metal2 ;
-        RECT 8.540 199.140 138.580 199.780 ;
-        RECT 139.740 199.140 162.100 199.780 ;
-        RECT 163.260 199.140 211.540 199.780 ;
-        RECT 8.540 0.860 211.540 199.140 ;
-        RECT 8.540 0.560 57.940 0.860 ;
-        RECT 59.100 0.560 62.420 0.860 ;
-        RECT 63.580 0.560 211.540 0.860 ;
+        RECT 8.540 139.140 19.860 139.910 ;
+        RECT 21.020 139.140 56.820 139.910 ;
+        RECT 57.980 139.140 93.780 139.910 ;
+        RECT 94.940 139.140 130.740 139.910 ;
+        RECT 131.900 139.140 167.700 139.910 ;
+        RECT 168.860 139.140 204.660 139.910 ;
+        RECT 205.820 139.140 241.620 139.910 ;
+        RECT 242.780 139.140 278.580 139.910 ;
+        RECT 279.740 139.140 288.260 139.910 ;
+        RECT 8.540 0.860 288.260 139.140 ;
+        RECT 8.540 0.560 19.860 0.860 ;
+        RECT 21.020 0.560 56.820 0.860 ;
+        RECT 57.980 0.560 93.780 0.860 ;
+        RECT 94.940 0.560 130.740 0.860 ;
+        RECT 131.900 0.560 167.700 0.860 ;
+        RECT 168.860 0.560 204.660 0.860 ;
+        RECT 205.820 0.560 241.620 0.860 ;
+        RECT 242.780 0.560 278.580 0.860 ;
+        RECT 279.740 0.560 288.260 0.860 ;
       LAYER Metal3 ;
-        RECT 0.560 176.700 219.440 184.380 ;
-        RECT 0.860 175.540 219.440 176.700 ;
-        RECT 0.560 148.700 219.440 175.540 ;
-        RECT 0.860 147.540 219.440 148.700 ;
-        RECT 0.560 129.660 219.440 147.540 ;
-        RECT 0.560 126.260 219.140 129.660 ;
-        RECT 0.560 124.060 219.440 126.260 ;
-        RECT 0.560 122.900 219.140 124.060 ;
-        RECT 0.560 119.580 219.440 122.900 ;
-        RECT 0.560 118.420 219.140 119.580 ;
-        RECT 0.560 87.100 219.440 118.420 ;
-        RECT 0.560 84.820 219.140 87.100 ;
-        RECT 0.560 81.500 219.440 84.820 ;
-        RECT 0.860 80.340 219.440 81.500 ;
-        RECT 0.560 79.260 219.440 80.340 ;
-        RECT 0.560 78.100 219.140 79.260 ;
-        RECT 0.560 54.620 219.440 78.100 ;
-        RECT 0.560 53.460 219.140 54.620 ;
-        RECT 0.560 15.540 219.440 53.460 ;
+        RECT 8.490 15.540 288.310 139.860 ;
       LAYER Metal4 ;
-        RECT 59.500 23.610 175.540 115.830 ;
-        RECT 177.740 23.610 178.840 115.830 ;
-        RECT 181.040 23.610 197.540 115.830 ;
+        RECT 136.220 29.210 175.540 72.150 ;
+        RECT 177.740 29.210 178.840 72.150 ;
+        RECT 181.040 29.210 250.180 72.150 ;
   END
 END pll_digital
 END LIBRARY
