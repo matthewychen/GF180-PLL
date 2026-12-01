@@ -1,7 +1,7 @@
 magic
 tech gf180mcuD
 magscale 1 10
-timestamp 1796096937
+timestamp 1796156500
 << psubdiff >>
 rect 14500 16159 26472 16172
 rect 14500 8513 14513 16159
@@ -543,11 +543,11 @@ rect 13600 0 18200 2540
 rect 18600 0 23200 2540
 rect 23600 0 26472 2540
 use dac7  dac7_0
-timestamp 1796096937
+timestamp 1796156500
 transform 1 0 0 0 1 0
 box 0 -60 13813 18643
 use vco  vco_0
-timestamp 1796096937
+timestamp 1796156500
 transform 1 0 19400 0 1 10600
 box -4576 -1804 6800 5300
 << labels >>
