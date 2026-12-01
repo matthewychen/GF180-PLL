@@ -22,3 +22,4 @@ mag/*_routed.mag
 mag/*_vout_done.mag
 mag/*_flooded.mag
 analog/mag/*.ext
+precheck_reports/
