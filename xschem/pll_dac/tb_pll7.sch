@@ -49,9 +49,9 @@ C {gnd.sym} 410 -80 0 0 {name=l5 lab=GND}
 C {devices/code_shown.sym} 570 -350 0 0 {name=MODELS only_toplevel=true
 format="tcleval( @value )"
 value="
-.param cap_nmos_03v3_corner=1
-.subckt cap_nmos_03v3 1 2 c_width=1e-6 c_length=1e-6 dtemp=0 cvar1=0.002003 cvar2=0.00198 cvar3=6.25 cvar4=-3.9375
-c_moscap 1 2 c='cap_nmos_03v3_corner*c_length*c_width*(cvar1+cvar2*tanh(cvar3*v(1,2)+cvar4))'
+.param cap_nmos_03v3_b_corner=1
+.subckt cap_nmos_03v3_b 1 2 c_width=1e-6 c_length=1e-6 dtemp=0 cvar1=0.002458 cvar2=0.001533 cvar3=1.515152 cvar4=0.560606
+c_moscap 1 2 c='cap_nmos_03v3_b_corner*c_length*c_width*(cvar1+cvar2*tanh(cvar3*v(1,2)+cvar4))'
 .ends
 .include $::180MCU_MODELS/design.ngspice
 .lib $::180MCU_MODELS/sm141064.ngspice typical
@@ -61,23 +61,47 @@ C {devices/code_shown.sym} 600 -80 0 0 {name=NGSPICE only_toplevel=true value="
 .ic v(x2.n0)=0 v(x2.n1)=3.3 v(x2.n2)=0 v(x2.n3)=3.3 v(x2.n4)=0
 .control
 save v(vco_out) v(vctrl)
-tran 0.1n 40u 10u
+tran 0.1n 80u 10u
 plot v(vctrl)
-linearize v(vco_out)
 set specwindow=hanning
-fft v(vco_out)
-let mag = db(mag(v(vco_out)))
-meas sp f_peak max_at mag from=60e6 to=100e6
-meas sp peak max mag from=60e6 to=100e6
-meas sp spur_low max mag from=75e6 to=79e6
-meas sp spur_high max mag from=81e6 to=85e6
-let dbc_low = spur_low - peak
-let dbc_high = spur_high - peak
-print dbc_low dbc_high
-plot mag xlimit 70e6 90e6 title VCO_spectrum
+linearize v(vco_out)
+set lp = $curplot
+let tseg = 10u
+let nall = length(time)
+let dt = time[1] - time[0]
+let nseg = floor(tseg/dt)
+let nwin = floor(2*nall/nseg) - 1
+set nwin = "$&nwin"
+set k = 0
+repeat $nwin
+  setplot $lp
+  let i1 = $k*floor(nseg/2)
+  let i2 = i1 + nseg - 1
+  set i1 = "$&i1"
+  set i2 = "$&i2"
+  setplot new
+  let time = \{$lp\}.time[$i1,$i2]
+  let vco = \{$lp\}.v(vco_out)[$i1,$i2]
+  setscale time
+  fft vco
+  if $k = 0
+    set sp = $curplot
+    let psum = mag(vco)^2
+  else
+    let \{$sp\}.psum = \{$sp\}.psum + mag(vco)^2
+  end
+  let kk = $k + 1
+  set k = "$&kk"
+end
+setplot $sp
+let mag_avg = db(sqrt(psum/$k))
+meas sp f_peak max_at mag_avg from=60e6 to=100e6
+meas sp peak max mag_avg from=60e6 to=100e6
+echo segments averaged: $k
+plot mag_avg xlimit 70e6 90e6 title VCO_spectrum_averaged
 .endc
 "}
-C {code_shown.sym} 600 330 0 0 {name=DIGITAL only_toplevel=true value="
+C {code_shown.sym} -250 350 0 0 {name=DIGITAL only_toplevel=true value="
 .include /home/h58ding/pll_sim7/digital.spice
 "}
 C {vsource.sym} -600 -130 0 0 {name=Vrst value="PWL(0 0 300n 0 301n 3.3)"}
