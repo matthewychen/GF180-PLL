@@ -5,9 +5,18 @@ K {}
 V {}
 S {}
 E {}
-N 240 90 260 90 {}
-N 260 60 260 90 {}
-N 240 60 260 60 {}
+N 240 90 260 90 {
+lab=VDD}
+N 260 60 260 90 {
+lab=VDD}
+N 240 60 260 60 {
+lab=VDD}
+N 460 -120 460 -90 {
+lab=vs}
+N 460 -30 460 -0 {
+lab=vpad}
+N 460 -200 460 -180 {
+lab=vtg}
 C {lab_pin.sym} -80 -250 0 1 {name=p1 lab=VDD}
 C {lab_pin.sym} -380 -250 0 0 {name=p2 lab=b[6:0]}
 C {lab_pin.sym} -80 -230 0 1 {name=p3 lab=VSS}
@@ -64,11 +73,11 @@ spiceprefix=X
 }
 C {lab_pin.sym} 190 -210 0 1 {name=p15 lab=vctrl}
 C {lab_pin.sym} 150 -240 0 0 {name=p16 lab=ol_en_b}
-C {lab_pin.sym} 190 -270 0 1 {name=p17 lab=vpad}
+C {lab_pin.sym} 190 -270 0 1 {name=p17 lab=vtg}
 C {lab_pin.sym} 190 -240 0 0 {name=p18 lab=VDD}
 C {lab_pin.sym} 190 -150 0 1 {name=p19 lab=vctrl}
 C {lab_pin.sym} 150 -120 0 0 {name=p20 lab=ol_en}
-C {lab_pin.sym} 190 -90 0 1 {name=p21 lab=vpad}
+C {lab_pin.sym} 190 -90 0 1 {name=p21 lab=vtg}
 C {lab_pin.sym} 190 -120 0 0 {name=p22 lab=VSS}
 C {ipin.sym} -490 80 0 0 {name=p23 lab=b[6:0]}
 C {ipin.sym} -490 130 0 0 {name=p24 lab=ol_en}
@@ -105,3 +114,20 @@ C {lab_pin.sym} 200 90 2 1 {name=p29 lab=vctrl}
 C {lab_pin.sym} 240 60 0 1 {name=p33 lab=VDD}
 C {lab_pin.sym} -80 -160 0 1 {name=p34 lab=VDD}
 C {lab_pin.sym} 240 120 0 1 {name=p35 lab=VDD}
+C {symbols/ppolyf_u_1k.sym} 460 -150 0 0 {name=RS1
+W=1u
+L=61u
+model=ppolyf_u_1k
+spiceprefix=X
+m=1}
+C {symbols/ppolyf_u_1k.sym} 460 -60 0 0 {name=RS2
+W=1u
+L=61u
+model=ppolyf_u_1k
+spiceprefix=X
+m=1}
+C {lab_pin.sym} 460 -200 0 1 {name=p36 lab=vtg}
+C {lab_pin.sym} 460 0 0 1 {name=p37 lab=vpad}
+C {lab_pin.sym} 460 -110 0 1 {name=p38 lab=vs}
+C {lab_pin.sym} 440 -150 0 0 {name=p39 lab=VSS}
+C {lab_pin.sym} 440 -60 0 0 {name=p40 lab=VSS}
