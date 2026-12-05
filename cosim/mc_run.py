@@ -9,14 +9,12 @@ log and a .spiceinit (a copy of ~/.spiceinit plus "set rndseed=<seed>").
 
 Placeholders: @@SEED@@, @@GLOBAL@@, @@MISMATCH@@, @@ARES@@
 
---post runs a command in each run directory after ngspice (e.g. tile_post.py on the
-full-chip waveform); its "MC name = value" lines are collected too.
+--post runs a command in each run directory after ngspice (cosim_post.py on the
+waveform); its "MC name = value" lines are collected too.
 
-Examples:
-  python3 mc_run.py tbs/tb_vco_mc.spice.tmpl -n 200 -o mc_vco
-  python3 mc_run.py tbs/tb_vco_mc.spice.tmpl -n 3 --global 0 --mismatch 0 -o nominal
-  python3 mc_run.py tile_mc.spice.tmpl -n 16 -j 8 --timeout 172800 \
-      --post "python3 /path/to/tile_post.py wave.txt" -o mc_tile
+Example (what make -C cosim mc runs):
+  python3 mc_run.py out/mc_tb/cosim_mc.spice.tmpl -n 50 -j 8 --ares 1 --timeout 7200 \\
+      --post "python3 /path/to/cosim/cosim_post.py wave.txt" -o out/mc
 """
 import argparse
 import csv
@@ -65,7 +63,7 @@ def main():
     ap.add_argument("--ares", type=float, default=1.0,
                     help="poly resistor mismatch coefficient in %%*um (only used with *_mm wrappers)")
     ap.add_argument("--timeout", type=int, default=3600,
-                    help="seconds per run (full-chip runs need hours: e.g. 172800)")
+                    help="seconds per run")
     ap.add_argument("--post", help="shell command run in each run directory after ngspice")
     a = ap.parse_args()
 

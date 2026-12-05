@@ -132,10 +132,17 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
     d_out = vec("d_c", 7) + ["d_clkout", "d_lock"]
     a_out = [n.replace("d_c", "b") for n in vec("d_c", 7)] + ["clk_out", "lock"]
 
-    vdd_pwl = f"0 0 200n {vdd}"
+    # Constant supply and an .ic kick on the 5-stage ring, as in the pll_analog corner
+    # testbenches: a noise-free simulation can leave a ring at its midpoint otherwise.
     if vdd_step:
         t_s, v_s = vdd_step
-        vdd_pwl += f" {t_s:.6g} {vdd} {t_s + 10e-9:.6g} {v_s}"
+        vdd_src = f"Vdd vdd 0 PWL(0 {vdd} {t_s:.6g} {vdd} {t_s + 10e-9:.6g} {v_s})"
+    else:
+        vdd_src = f"Vdd vdd 0 {vdd}"
+    kick = (f".ic v(xana.vco_0_vco_stage_1_in)=0 v(xana.vco_0_vco_stage_2_in)={vdd} "
+            f"v(xana.vco_0_vco_stage_3_in)=0 v(xana.vco_0_vco_stage_4_in)={vdd} v(xana.vco_0_vco_buf_0_a)=0\n"
+            f".ic v(xana.xvco_0.vco_stage_1_in)=0 v(xana.xvco_0.vco_stage_2_in)={vdd} "
+            f"v(xana.xvco_0.vco_stage_3_in)=0 v(xana.xvco_0.vco_stage_4_in)={vdd} v(xana.xvco_0.vco_buf_0_a)=0")
     rst_pwl = f"0 0 {RELEASE:.6g} 0 {RELEASE + 1e-9:.6g} {vdd}"
     if rst_pulse:
         rst_pwl += f" {rst_pulse:.6g} {vdd} {rst_pulse + 1e-9:.6g} 0 {rst_pulse + 1e-6:.6g} 0 {rst_pulse + 1.001e-6:.6g} {vdd}"
@@ -165,7 +172,7 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
 .global vsubs
 Vsubtie vsubs 0 0
 
-Vdd vdd 0 PWL({vdd_pwl})
+{vdd_src}
 Vclk clk 0 PULSE(0 {vdd} 0 1n 1n 49n 100n)
 Vrst rst_n 0 PWL({rst_pwl})
 Vkp0 kp0 0 {vdd if kp & 1 else 0}
@@ -178,6 +185,8 @@ Vol ol_en 0 {vdd if ol_en else 0}
 * ---- analog block, post-layout ----
 {chr(10).join(inst)}
 {chr(10).join(extra)}
+* Start the ring (both node-naming styles, as in the corner testbenches)
+{kick}
 * VCO output into the digital clock input, ua[0] probe load
 Cvout vout 0 10f
 Rpad vpad 0 10Meg
