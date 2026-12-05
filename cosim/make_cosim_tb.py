@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Build a mixed-signal co-simulation testbench: post-layout pll_analog in SPICE,
+pll_digital RTL inside ngspice through the d_cosim code model.
+
+  SPICE side  : analog/mag/pll_analog_pex.spice (DAC, VCO, TG, 126k resistor), real loads
+  Event side  : src/pll_digital.v and its blocks, compiled by Verilator (ngspice vlnggen)
+                or by Icarus Verilog (needs an Icarus built with --enable-libvvp)
+  Bridges     : adc_bridge for clk, rst_n, KP/KI, VOUT -> digital
+                dac_bridge for code[6:0] -> DAC b[6:0], CLK_OUT, LOCK
+
+The digital block is ideal RTL (no post-layout gate delays; static timing signs that off),
+so a 130 us lock costs about what the analog block alone costs: minutes, not hours.
+
+Prints MC name = value results (lock time, CLK_OUT frequency, VPAD) and writes wave.txt, plus a self-check of the
+d_cosim bit order: during reset the code is 64 (only b[6] high), so VCTRL must be ~0.98 V.
+~1.95 V means the vector bits are connected in reverse: use the other --bit-order.
+
+Examples:
+  python3 make_cosim_tb.py --pex analog/mag/pll_analog_pex.spice --digital out/cosim/pll_digital.so -o lock_tt.spice
+  python3 make_cosim_tb.py --pex ... --digital out/cosim/pll_digital --engine icarus -o lock_tt.spice
+  python3 make_cosim_tb.py --pex ... --digital ... --mc --res-mismatch --vdd 3.0 --temp 85 -o cosim_mc.spice.tmpl
+"""
+import argparse
+import re
+from pathlib import Path
+
+DEFAULT_PDK = "/usr/local/share/pdk/gf180mcuD/libs.tech/ngspice"
+RELEASE = 2e-6     # rst_n released at 2 us (long enough for the bit-order check during reset)
+
+
+def si(s):
+    m = re.fullmatch(r"([\d.eE+-]+)([munpf]?)", str(s).strip())
+    if not m:
+        raise argparse.ArgumentTypeError(f"bad value {s}")
+    return float(m.group(1)) * {"": 1, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15}[m.group(2)]
+
+
+def analog_ports(text):
+    m = re.search(r"^\.subckt\s+pll_analog\s+(.*(?:\n\+.*)*)", text, re.M | re.I)
+    if not m:
+        raise SystemExit("no .subckt pll_analog in the netlist")
+    return m.group(1).replace("\n+", " ").split()
+
+
+RES_MODELS = ("ppolyf_u_1k", "ppolyf_u")
+
+
+def add_res_mismatch(pex_text):
+    """Give every 3-terminal poly resistor its own random mismatch (the PDK models have none).
+
+    sigma(dR/R) = ares_pct_um[%*um] / sqrt(W*L[um^2]), gated by sw_stat_mismatch.
+    """
+    count, out = 0, []
+    for line in pex_text.splitlines():
+        for model in RES_MODELS:
+            new, n = re.subn(rf"^(X\S+\s+\S+\s+\S+\s+\S+\s+){model}(\s)", rf"\g<1>{model}_mm\2", line)
+            if n:
+                line, count = new, count + n
+                break
+        out.append(line)
+    wrappers = ["", "* ---- added: per-instance poly resistor mismatch ----"]
+    for model in RES_MODELS:
+        wrappers += [
+            f".subckt {model}_mm 1 2 3 r_width=1e-6 r_length=1e-6",
+            ".param sig_r='ares_pct_um*1e-8/sqrt(r_width*r_length)'",
+            ".param mm_r=agauss(0, sig_r, 1)",
+            f"X1 1 2 3 {model} r_width=r_width r_length='r_length*(1+mm_r*sw_stat_mismatch)'",
+            f".ends {model}_mm",
+        ]
+    return "\n".join(out) + "\n" + "\n".join(wrappers) + "\n", count
+
+
+def prepare_analog(pex, res_mismatch=False, outdir=None):
+    pex = Path(pex).resolve()
+    text = pex.read_text()
+    ports = analog_ports(text)
+    if not res_mismatch:
+        return pex, ports
+    text, n = add_res_mismatch(text)
+    out = Path(outdir or pex.parent) / f"{pex.stem}_mm.spice"
+    out.write_text(text)
+    print(f"wrapped {n} poly resistors with mismatch -> {out}")
+    return out.resolve(), ports
+
+
+def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb", pdk=DEFAULT_PDK,
+                  corner="typical", mc=False, vdd=3.3, temp=27, kp=0, ki=1, ol_en=1,
+                  tstop=130e-6, tmax=None, rst_pulse=None, vdd_step=None, title=""):
+    fixed = {"VDD": "vdd", "VSS": "0", "ol_en": "ol_en", "vpad": "vpad", "VOUT": "vout"}
+    fixed.update({f"b[{k}]": f"b{k}" for k in range(7)})
+    missing = [p for p in fixed if p not in ports]
+    if missing:
+        raise SystemExit(f"pll_analog ports missing from the netlist: {missing}")
+    nodes, extra = [], []
+    for p in ports:
+        if p in fixed:
+            nodes.append(fixed[p])
+        elif p.lower() == "vsubs":
+            nodes.append("0")
+        else:
+            n = "nc_" + re.sub(r"\W", "_", p)
+            nodes.append(n)
+            extra.append(f"R{n} {n} 0 1e9")
+
+    if mc:
+        models = (".option seed=@@SEED@@\n"
+                  ".param sw_stat_global=@@GLOBAL@@ sw_stat_mismatch=@@MISMATCH@@\n"
+                  "+ mc_skew=3 res_mc_skew=3 cap_mc_skew=3 fnoicor=0\n"
+                  ".param ares_pct_um=@@ARES@@\n"
+                  f".lib {pdk}/sm141064.ngspice statistical\n"
+                  f".lib {pdk}/sm141064.ngspice res_statistical\n")
+    else:
+        res = "res_typical" if corner in ("typical", "sf", "fs") else f"res_{corner}"
+        models = ("* Mismatch off: a clean corner (design.ngspice would turn it on)\n"
+                  ".param sw_stat_global=0 sw_stat_mismatch=0\n"
+                  "+ mc_skew=3 res_mc_skew=3 cap_mc_skew=3 fnoicor=0\n"
+                  ".param ares_pct_um=0\n"
+                  f".lib {pdk}/sm141064.ngspice {corner}\n"
+                  f".lib {pdk}/sm141064.ngspice {res}\n")
+
+    if engine == "verilator":
+        dmodel = f'.model dut d_cosim simulation="{digital}"'
+    else:
+        dmodel = f'.model dut d_cosim simulation="ivlng" sim_args=["{digital}"]'
+
+    def vec(name, width):          # d_cosim connects vector bits MSB first (ngspice examples)
+        bits = [f"{name}{k}" for k in range(width)]
+        return list(reversed(bits)) if bit_order == "msb" else bits
+
+    d_in = ["d_clk", "d_rst"] + vec("d_kp", 2) + vec("d_ki", 2) + ["d_vco"]
+    a_in = ["clk", "rst_n"] + [n[2:] for n in vec("d_kp", 2)] + [n[2:] for n in vec("d_ki", 2)] + ["vout"]
+    d_out = vec("d_c", 7) + ["d_clkout", "d_lock"]
+    a_out = [n.replace("d_c", "b") for n in vec("d_c", 7)] + ["clk_out", "lock"]
+
+    vdd_pwl = f"0 0 200n {vdd}"
+    if vdd_step:
+        t_s, v_s = vdd_step
+        vdd_pwl += f" {t_s:.6g} {vdd} {t_s + 10e-9:.6g} {v_s}"
+    rst_pwl = f"0 0 {RELEASE:.6g} 0 {RELEASE + 1e-9:.6g} {vdd}"
+    if rst_pulse:
+        rst_pwl += f" {rst_pulse:.6g} {vdd} {rst_pulse + 1e-9:.6g} 0 {rst_pulse + 1e-6:.6g} 0 {rst_pulse + 1.001e-6:.6g} {vdd}"
+
+    window = min(10e-6, tstop / 2)
+    nper = max(1, round(window / 100e-9))
+    t1 = max(0.0, tstop - window - 1e-6)
+    vctrl = "v(xana.vco_0_vctrl)"
+    saves = ["v(clk)", "v(clk_out)", "v(lock)", "v(vpad)", "v(rst_n)", "v(vdd)", vctrl]
+    half = vdd / 2 if not vdd_step else min(vdd, vdd_step[1]) / 2
+    th = vdd / 2
+    tran = f"tran 100p {tstop:.6g}" + (f" 0 {tmax:.6g}" if tmax else "")
+
+    inst, cur = [], "Xana"
+    for n in nodes:
+        if len(cur) + len(n) > 90:
+            inst.append(cur)
+            cur = "+"
+        cur += " " + n
+    inst.append(cur + " pll_analog")
+
+    return f"""* Co-simulation: post-layout pll_analog (SPICE) + pll_digital RTL ({engine}) {title}
+* {'Monte Carlo' if mc else 'corner ' + corner}, VDD {vdd} V, {temp} C, KP_SEL {kp}, KI_SEL {ki}, OL_EN {1 if ol_en else 0}
+* reset pulse: {rst_pulse or 'none'}, VDD step: {vdd_step or 'none'}, bit order: {bit_order}
+.temp {temp}
+{models}.include {netlist}
+.global vsubs
+Vsubtie vsubs 0 0
+
+Vdd vdd 0 PWL({vdd_pwl})
+Vclk clk 0 PULSE(0 {vdd} 0 1n 1n 49n 100n)
+Vrst rst_n 0 PWL({rst_pwl})
+Vkp0 kp0 0 {vdd if kp & 1 else 0}
+Vkp1 kp1 0 {vdd if kp & 2 else 0}
+Vki0 ki0 0 {vdd if ki & 1 else 0}
+Vki1 ki1 0 {vdd if ki & 2 else 0}
+* OL_EN (ui_in[0]) drives the TG between VCTRL and ua[0] directly
+Vol ol_en 0 {vdd if ol_en else 0}
+
+* ---- analog block, post-layout ----
+{chr(10).join(inst)}
+{chr(10).join(extra)}
+* VCO output into the digital clock input, ua[0] probe load
+Cvout vout 0 10f
+Rpad vpad 0 10Meg
+Cpad vpad 0 15p
+
+* ---- digital block: pll_digital RTL inside ngspice ----
+* Port order = Verilog declaration order: clk rst_n kp_sel[1:0] ki_sel[1:0] vco_clk / code[6:0] clk_out lock
+Aadc [{' '.join(a_in)}] [{' '.join(d_in)}] to_digital
+.model to_digital adc_bridge(in_low={th - 0.01:.4g} in_high={th + 0.01:.4g} rise_delay=1p fall_delay=1p)
+Adig [{' '.join(d_in)}] [{' '.join(d_out)}] null dut
+{dmodel}
+Adac [{' '.join(d_out)}] [{' '.join(a_out)}] to_analog
+* Digital outputs swing 0..{vdd} V (a VDD step does not change this level)
+.model to_analog dac_bridge(out_low=0 out_high={vdd} out_undef={vdd / 2} t_rise=50p t_fall=50p)
+Cload_clkout clk_out 0 5p
+Cload_lock lock 0 5p
+
+.control
+set wr_singlescale
+set wr_vecnames
+save {' '.join(saves)}
+{tran}
+wrdata wave.txt {' '.join(saves)}
+meas tran vctrl_reset find {vctrl} at={RELEASE - 0.1e-6:.6g}
+meas tran t_lock when v(lock)={half:.4g} rise=1
+meas tran t_a when v(clk_out)={half:.4g} rise=1 td={t1:.6g}
+meas tran t_b when v(clk_out)={half:.4g} rise={nper + 1} td={t1:.6g}
+meas tran vpad_avg avg v(vpad) from={tstop - window:.6g} to={tstop:.6g}
+let f_clk_out = {nper}/(t_b-t_a)/1e6
+let t_lock_us = (t_lock-{RELEASE:.6g})*1e6
+echo MC vctrl_reset = $&vctrl_reset
+echo MC t_lock_us = $&t_lock_us
+echo MC f_clk_out_mhz = $&f_clk_out
+echo MC vpad_avg = $&vpad_avg
+.endc
+.end
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--pex", required=True, help="analog/mag/pll_analog_pex.spice")
+    ap.add_argument("--digital", required=True,
+                    help="compiled pll_digital: the .so from vlnggen, or the iverilog output (engine icarus)")
+    ap.add_argument("--engine", default="verilator", choices=["verilator", "icarus"])
+    ap.add_argument("--bit-order", default="msb", choices=["msb", "lsb"])
+    ap.add_argument("--pdk", default=DEFAULT_PDK)
+    ap.add_argument("-o", "--out", default="tb_cosim.spice")
+    ap.add_argument("--corner", default="typical", choices=["typical", "ss", "ff", "sf", "fs"])
+    ap.add_argument("--mc", action="store_true")
+    ap.add_argument("--res-mismatch", action="store_true")
+    ap.add_argument("--vdd", type=float, default=3.3)
+    ap.add_argument("--temp", type=float, default=27)
+    ap.add_argument("--kp", type=int, default=0, choices=range(4))
+    ap.add_argument("--ki", type=int, default=1, choices=range(4))
+    ap.add_argument("--ol-en", type=int, default=1, choices=(0, 1))
+    ap.add_argument("--tstop", type=si, default=si("130u"))
+    ap.add_argument("--tmax", type=si, help="max time step (default: ngspice chooses)")
+    ap.add_argument("--rst-pulse", type=si)
+    ap.add_argument("--vdd-step", help="TIME:VOLTS, e.g. 100u:3.1")
+    a = ap.parse_args()
+
+    step = None
+    if a.vdd_step:
+        t, v = a.vdd_step.split(":")
+        step = (si(t), float(v))
+    netlist, ports = prepare_analog(a.pex, a.res_mismatch, Path(a.out).resolve().parent)
+    tb = make_cosim_tb(netlist, ports, Path(a.digital).resolve(), engine=a.engine, bit_order=a.bit_order,
+                       pdk=a.pdk, corner=a.corner, mc=a.mc, vdd=a.vdd, temp=a.temp, kp=a.kp, ki=a.ki,
+                       ol_en=a.ol_en, tstop=a.tstop, tmax=a.tmax, rst_pulse=a.rst_pulse, vdd_step=step)
+    Path(a.out).write_text(tb)
+    print(f"wrote {a.out}")
+
+
+if __name__ == "__main__":
+    main()
