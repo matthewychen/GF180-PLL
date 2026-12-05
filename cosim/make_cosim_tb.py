@@ -184,7 +184,10 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
     saves = ["v(clk)", "v(clk_out)", "v(lock)", "v(vpad)", "v(rst_n)", "v(vdd)", vctrl]
     half = vdd / 2 if not vdd_step else min(vdd, vdd_step[1]) / 2
     th = vdd / 2
-    tran = f"tran 100p {tstop:.6g}" + (f" 0 {tmax:.6g}" if tmax else "")
+    # .tran in the netlist and "run" in .control: .option minbreak only reaches a .tran line.
+    # Without it, runs past 2^-14 s = 61 us can stop with "Timestep too small" (seen in other decks).
+    tran = f".tran 100p {tstop:.6g}" + (f" 0 {tmax:.6g}" if tmax else "")
+    sel_src = lambda on: f"PWL(0 0 100n 0 101n {vdd})" if on else "0"
     # VCO diagnostics straight from VOUT (kept out of wave.txt to keep it small):
     # free-running frequency during reset (code 64) and at the end, plus the VOUT swing.
     # They tell "VCO dead" apart from "VCO runs but the digital never sees it".
@@ -210,10 +213,12 @@ Vsubtie vsubs 0 0
 {vdd_src}
 Vclk clk 0 PULSE(0 {vdd} 0 1n 1n 49n 100n)
 Vrst rst_n 0 PWL({rst_pwl})
-Vkp0 kp0 0 {vdd if kp & 1 else 0}
-Vkp1 kp1 0 {vdd if kp & 2 else 0}
-Vki0 ki0 0 {vdd if ki & 1 else 0}
-Vki1 ki1 0 {vdd if ki & 2 else 0}
+* KP_SEL / KI_SEL bits that are 1 rise at 100 ns, not at 0. In ngspice 42 and 43, d_cosim reads
+* a 2-bit input of 2 as 0 when both bits are set at time 0 (verilator_shim.cpp: "&=" without "~").
+Vkp0 kp0 0 {sel_src(kp & 1)}
+Vkp1 kp1 0 {sel_src(kp & 2)}
+Vki0 ki0 0 {sel_src(ki & 1)}
+Vki1 ki1 0 {sel_src(ki & 2)}
 * OL_EN (ui_in[0]) drives the TG between VCTRL and ua[0] directly
 Vol ol_en 0 {vdd if ol_en else 0}
 
@@ -239,11 +244,13 @@ Adac [{' '.join(d_out)}] [{' '.join(a_out)}] to_analog
 Cload_clkout clk_out 0 5p
 Cload_lock lock 0 5p
 
+.option minbreak=1e-15
+{tran}
 .control
 set wr_singlescale
 set wr_vecnames
 save {' '.join(saves)} v(vout)
-{tran}
+run
 wrdata wave.txt {' '.join(saves)}
 meas tran vctrl_reset find {vctrl} at={RELEASE - 0.1e-6:.6g}
 meas tran t_lock when v(lock)={half:.4g} rise=1
