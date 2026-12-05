@@ -22,6 +22,7 @@ Examples:
 """
 import argparse
 import re
+import sys
 from pathlib import Path
 
 DEFAULT_PDK = "/usr/local/share/pdk/gf180mcuD/libs.tech/ngspice"
@@ -83,6 +84,27 @@ def prepare_analog(pex, res_mismatch=False, outdir=None):
     return out.resolve(), ports
 
 
+def port_order(digital, engine, decl_in, decl_out):
+    """d_cosim connects ports in the order the compiled model lists them, which is not
+    always the Verilog declaration order: Verilator puts 1-bit ports first
+    (clk, rst_n, vco_clk, kp_sel, ki_sel). vlnggen writes that order to inputs.h and
+    outputs.h in <name>_obj_dir next to the .so, so read it from there."""
+    if engine != "verilator":
+        return decl_in, decl_out
+    obj = Path(digital).with_name(Path(digital).stem + "_obj_dir")
+    fi, fo = obj / "inputs.h", obj / "outputs.h"
+    if not (fi.exists() and fo.exists()):
+        print(f"warning: {fi} not found; assuming declaration order {decl_in} / {decl_out}. "
+              "Check it against inputs.h after the build.", file=sys.stderr)
+        return decl_in, decl_out
+    rd = lambda f: re.findall(r"VL_DATA\(\s*\d+\s*,\s*(\w+)", f.read_text())
+    got_in, got_out = rd(fi), rd(fo)
+    if sorted(got_in) != sorted(decl_in) or sorted(got_out) != sorted(decl_out):
+        raise SystemExit(f"pll_digital ports in {obj} are {got_in} / {got_out}, "
+                         f"expected {decl_in} / {decl_out}: rebuild (make clean build)")
+    return got_in, got_out
+
+
 def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb", pdk=DEFAULT_PDK,
                   corner="typical", mc=False, vdd=3.3, temp=27, kp=0, ki=1, ol_en=1,
                   tstop=130e-6, tmax=None, rst_pulse=None, vdd_step=None, title=""):
@@ -127,10 +149,18 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
         bits = [f"{name}{k}" for k in range(width)]
         return list(reversed(bits)) if bit_order == "msb" else bits
 
-    d_in = ["d_clk", "d_rst"] + vec("d_kp", 2) + vec("d_ki", 2) + ["d_vco"]
-    a_in = ["clk", "rst_n"] + [n[2:] for n in vec("d_kp", 2)] + [n[2:] for n in vec("d_ki", 2)] + ["vout"]
-    d_out = vec("d_c", 7) + ["d_clkout", "d_lock"]
-    a_out = [n.replace("d_c", "b") for n in vec("d_c", 7)] + ["clk_out", "lock"]
+    # digital port -> (event nodes, analog nodes)
+    ins = {"clk": (["d_clk"], ["clk"]), "rst_n": (["d_rst"], ["rst_n"]),
+           "kp_sel": (vec("d_kp", 2), [n[2:] for n in vec("d_kp", 2)]),
+           "ki_sel": (vec("d_ki", 2), [n[2:] for n in vec("d_ki", 2)]),
+           "vco_clk": (["d_vco"], ["vout"])}
+    outs = {"code": (vec("d_c", 7), [n.replace("d_c", "b") for n in vec("d_c", 7)]),
+            "clk_out": (["d_clkout"], ["clk_out"]), "lock": (["d_lock"], ["lock"])}
+    in_order, out_order = port_order(digital, engine, list(ins), list(outs))
+    d_in = [n for p in in_order for n in ins[p][0]]
+    a_in = [n for p in in_order for n in ins[p][1]]
+    d_out = [n for p in out_order for n in outs[p][0]]
+    a_out = [n for p in out_order for n in outs[p][1]]
 
     # Constant supply and an .ic kick on the 5-stage ring, as in the pll_analog corner
     # testbenches: a noise-free simulation can leave a ring at its midpoint otherwise.
@@ -155,6 +185,11 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
     half = vdd / 2 if not vdd_step else min(vdd, vdd_step[1]) / 2
     th = vdd / 2
     tran = f"tran 100p {tstop:.6g}" + (f" 0 {tmax:.6g}" if tmax else "")
+    # VCO diagnostics straight from VOUT (kept out of wave.txt to keep it small):
+    # free-running frequency during reset (code 64) and at the end, plus the VOUT swing.
+    # They tell "VCO dead" apart from "VCO runs but the digital never sees it".
+    vco_rst_td = max(0.0, RELEASE - 0.6e-6)   # after the DAC has settled from power-up
+    vco_end_td = max(0.0, tstop - 2e-6)
 
     inst, cur = [], "Xana"
     for n in nodes:
@@ -193,7 +228,7 @@ Rpad vpad 0 10Meg
 Cpad vpad 0 15p
 
 * ---- digital block: pll_digital RTL inside ngspice ----
-* Port order = Verilog declaration order: clk rst_n kp_sel[1:0] ki_sel[1:0] vco_clk / code[6:0] clk_out lock
+* Port order as the compiled model lists it: {' '.join(in_order)} / {' '.join(out_order)}
 Aadc [{' '.join(a_in)}] [{' '.join(d_in)}] to_digital
 .model to_digital adc_bridge(in_low={th - 0.01:.4g} in_high={th + 0.01:.4g} rise_delay=1p fall_delay=1p)
 Adig [{' '.join(d_in)}] [{' '.join(d_out)}] null dut
@@ -207,7 +242,7 @@ Cload_lock lock 0 5p
 .control
 set wr_singlescale
 set wr_vecnames
-save {' '.join(saves)}
+save {' '.join(saves)} v(vout)
 {tran}
 wrdata wave.txt {' '.join(saves)}
 meas tran vctrl_reset find {vctrl} at={RELEASE - 0.1e-6:.6g}
@@ -221,6 +256,16 @@ echo MC vctrl_reset = $&vctrl_reset
 echo MC t_lock_us = $&t_lock_us
 echo MC f_clk_out_mhz = $&f_clk_out
 echo MC vpad_avg = $&vpad_avg
+meas tran tv_a when v(vout)={th:.4g} rise=1 td={vco_rst_td:.6g}
+meas tran tv_b when v(vout)={th:.4g} rise=21 td={vco_rst_td:.6g}
+let f_vco_rst = 20/(tv_b-tv_a)/1e6
+echo MC f_vco_rst_mhz = $&f_vco_rst
+meas tran tv_c when v(vout)={half:.4g} rise=1 td={vco_end_td:.6g}
+meas tran tv_d when v(vout)={half:.4g} rise=21 td={vco_end_td:.6g}
+let f_vco_end = 20/(tv_d-tv_c)/1e6
+echo MC f_vco_end_mhz = $&f_vco_end
+meas tran vout_pp pp v(vout) from={vco_end_td:.6g} to={tstop:.6g}
+echo MC vout_pp = $&vout_pp
 .endc
 .end
 """

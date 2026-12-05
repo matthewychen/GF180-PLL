@@ -155,6 +155,7 @@ def main():
         w.writerows(rows)
 
     cols = [("VCTRL@rst", "vctrl_reset", "{:.3f}"), ("t_lock_us", "post_t_lock_us", "{:.1f}"), ("f_out MHz", "post_f_out_mhz", "{:.4f}"),
+            ("VCO@rst MHz", "f_vco_rst_mhz", "{:.1f}"), ("VCO end MHz", "f_vco_end_mhz", "{:.1f}"),
             ("phase ns", "post_phase_mean_ns", "{:+.2f}"), ("jit rms ns", "post_phase_rms_ns", "{:.2f}"),
             ("LOCK high", "post_lock_high_frac", "{:.3f}"), ("VPAD V", "post_vpad_mean", "{:.3f}"),
             ("relock us", "post_relock_us_0", "{:.1f}"), ("spur dBc", "post_spur_dbc", "{:.1f}")]
@@ -173,6 +174,7 @@ def main():
                          "~1.95 V (code 1) in: " + ", ".join(bad) + ". Switch the bit order: make BIT_ORDER=lsb (or msb), --bit-order for the scripts.")
     lines.append("")
     lines.append("VCTRL@rst: VCTRL just before reset release; code 64 -> ~0.98 V. "
+                 "VCO MHz: measured on VOUT (typical, code 64: ~66 MHz; locked: 80 MHz). "
                  "relock us: -1 = LOCK never dropped.")
     lines += notes
     summary = "\n".join(lines)
@@ -184,7 +186,15 @@ def main():
         for r in rows:
             f = r.get("post_f_out_mhz", float("nan"))
             if not (5 < f < 15):
-                fails.append(f"{r['run']}: CLK_OUT {f} MHz")
+                fv = r.get("f_vco_end_mhz", float("nan"))
+                pp = r.get("vout_pp", float("nan"))
+                if not (fv == fv) or pp < 1.0:
+                    why = (f"VCO not oscillating (VOUT swing {pp:.2f} V at the end): "
+                           "check the 'Initial Transient Solution' ring nodes in ngspice.log")
+                else:
+                    why = (f"VCO runs at {fv:.1f} MHz but CLK_OUT is dead: VOUT is not reaching "
+                           "vco_clk inside the digital model (adc_bridge / d_cosim port order)")
+                fails.append(f"{r['run']}: CLK_OUT {f} MHz, {why}")
             if not (0.8 < r.get("vctrl_reset", float("nan")) < 1.15):
                 fails.append(f"{r['run']}: VCTRL during reset {r.get('vctrl_reset')} V (expect ~0.98)")
         if fails:

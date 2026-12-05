@@ -51,6 +51,9 @@ DIGITAL := $(OUT)/build/pll_digital.so
 endif
 ARGS := --pex $(ANALOG_PEX) --pdk $(NGSPICE_LIB) --digital $(DIGITAL) --engine $(ENGINE) --bit-order $(BIT_ORDER)
 
+# A failed stage leaves no summary.txt behind, so the next make reruns it
+.DELETE_ON_ERROR:
+SCRIPTS = $(KIT)/run_cosim.py $(KIT)/make_cosim_tb.py $(KIT)/cosim_post.py
 SMOKE := $(OUT)/smoke/summary.txt
 RUNS  := $(OUT)/runs/summary.txt
 MC_TB := $(OUT)/mc_tb/cosim_mc.spice.tmpl
@@ -92,11 +95,11 @@ $(DIGITAL): $(DIGITAL_SRC)
 endif
 
 smoke: $(SMOKE)
-$(SMOKE): $(DIGITAL) $(ANALOG_PEX)
+$(SMOKE): $(DIGITAL) $(ANALOG_PEX) $(SCRIPTS)
 	$(PYTHON) $(KIT)/run_cosim.py $(ARGS) --only smoke -j 1 --check -o $(OUT)/smoke
 
 runs: $(RUNS)
-$(RUNS): $(SMOKE)
+$(RUNS): $(SMOKE) $(SCRIPTS)
 	$(PYTHON) $(KIT)/run_cosim.py $(ARGS) --only 2,3,4,5,6,7,8 -j $(JOBS) -o $(OUT)/runs
 
 $(MC_TB): $(DIGITAL) $(ANALOG_PEX) $(KIT)/make_cosim_tb.py | $(SMOKE)
