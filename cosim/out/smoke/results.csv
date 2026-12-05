@@ -1,2 +1,0 @@
-run,vctrl_reset,vpad_avg,post_t_lock_us,post_f_out_mhz,post_phase_mean_ns,post_phase_rms_ns,post_phase_pp_ns,post_per_jit_rms_ps,post_lock_high_frac,post_vpad_mean,post_vpad_pp
-smoke,0.928456,0.842534,-1.0,nan,nan,nan,nan,nan,0.0,0.842533,0.0995257

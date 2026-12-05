@@ -1,6 +1,0 @@
-/* Generated code: do not edit. */
-VL_DATA(8,clk,0,0)
-VL_DATA(8,rst_n,0,0)
-VL_DATA(8,vco_clk,0,0)
-VL_DATA(8,kp_sel,1,0)
-VL_DATA(8,ki_sel,1,0)

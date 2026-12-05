@@ -1,4 +1,0 @@
-run                VCTRL@rst   t_lock_us   f_out MHz    phase ns  jit rms ns   LOCK high      VPAD V   relock us    spur dBc
-smoke                  0.928        -1.0           -           -           -       0.000       0.843           -           -
-
-VCTRL@rst: VCTRL just before reset release; code 64 -> ~0.98 V. relock us: -1 = LOCK never dropped.
