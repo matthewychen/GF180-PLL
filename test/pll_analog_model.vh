@@ -55,6 +55,7 @@ function real vctrl_of_r(input real code_r);
 endfunction
 
 // frequency vs code: linear interpolation in the table, clamped to codes 0..127
+// frequency vs code: linear interpolation in the table, clamped to codes 0..127
 function real f_code(input integer ci, input real code_r);
     integer i;
     real    c;
@@ -62,12 +63,11 @@ function real f_code(input integer ci, input real code_r);
         c = code_r;
         if (c < 0.0)   c = 0.0;
         if (c > 127.0) c = 127.0;
-        f_code = tab_f[ci*17+16];
-        for (i = 0; i < 16; i = i + 1)
-            if (c >= tab_c[i] && c < tab_c[i+1])
-                f_code = tab_f[ci*17+i] + (tab_f[ci*17+i+1] - tab_f[ci*17+i])
-                                          * (c - tab_c[i]) / (tab_c[i+1] - tab_c[i]);
-        if (f_code < 1.0e6) f_code = 1.0e6;   // table not filled yet at time 0: avoid a 1/0 delay
+        i = $rtoi(c / 8.0);           // table points every 8 codes
+        if (i > 15) i = 15;           // last segment is 120..127
+        f_code = tab_f[ci*17+i] + (tab_f[ci*17+i+1] - tab_f[ci*17+i])
+                                  * (c - tab_c[i]) / (tab_c[i+1] - tab_c[i]);
+        if (f_code < 1.0e6) f_code = 1.0e6;   // table not filled yet at time 0
     end
 endfunction
 
