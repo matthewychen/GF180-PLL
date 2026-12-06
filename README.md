@@ -1,42 +1,31 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/unit/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# Ding-Dong PLL
 
-- [Read the documentation for project](docs/info.md)
+A bang-bang PLL on GF180 for Tiny Tapeout.
+Built for ECE298A by Hugh Ding, Benjamin Dong, Matthew Chen and Gabriel Hoh.
 
-## What is Tiny Tapeout?
+![dieshot](docs/images/test_chip_layout.png)
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## Docs
 
-To learn more and get started, visit https://tinytapeout.com.
+- [docs/info.md](docs/info.md): components, specs, pinout
+- [docs/testing.md](docs/testing.md): simulations and bring-up plan
+- [test/README.md](test/README.md): running the Verilog tests
+- [cosim/README.md](cosim/README.md): running the analog + digital co-simulation
+- [design_proposal/](design_proposal/): the original proposal and presentation (outdated)
 
-## Set up your Verilog project
+## Repo Structure
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
-
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
-
-## Enable GitHub actions to build the results page
-
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+|||
+|---|---|
+| `src/` | Verilog for the digital loop: phase detector, PI filter, divider, frequency helper, lock detector. `project.v` is the Tiny Tapeout wrapper. |
+| `test/` | Verilog testbenches and the lookup-table VCO model. CI runs these on every push. |
+| `digital/` | LibreLane config and the hardened digital block `pll_digital` (GDS, LEF, netlist) |
+| `xschem/` | Schematics for the DAC and the analog block, plus the loop testbenches |
+| `analog/vco/` | VCO schematics and testbench |
+| `analog/mag/` | Analog layout in Magic, the extracted netlist, corner testbenches and their results |
+| `cosim/` | ngspice + Verilator co-simulation of the extracted analog block with the Verilog |
+| `mag/` | Chip top level in Magic and the scripts that route and check it |
+| `gds/`, `lef/` | Final chip files that Tiny Tapeout builds from |
+| `docs/` | Datasheet text, testing summary and graphs |

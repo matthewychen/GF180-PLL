@@ -1,7 +1,7 @@
 # Tiny Tapeout project information
 project:
-  title:        "ding_dong_pll"      # Project title
-  author:       "Benjamin Dong, Gabe Hoh, Hugh Ding, Matthew Chen"      # Your name
+  title:        "Ding-Dong PLL"      # Project title
+  author:       "Hugh Ding, Benjamin Dong, Matthew Chen, Gabriel Hoh"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description:  "Bang-bang PLL that multiplies a 10 MHz reference to 80 MHz using a digital PI loop filter, DAC and VCO"      # One line description of what your project does
   language:     "Analog" # other examples include Verilog, Amaranth, VHDL, etc
