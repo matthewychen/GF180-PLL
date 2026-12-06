@@ -1,0 +1,57 @@
+== corner typical
+
+code   0  f    17.54 MHz  vctrl 1.963 V
+code   8  f    22.67 MHz  vctrl 1.839 V
+code  16  f    28.12 MHz  vctrl 1.715 V
+code  24  f    33.87 MHz  vctrl 1.591 V
+code  32  f    39.86 MHz  vctrl 1.468 V
+code  40  f    46.15 MHz  vctrl 1.344 V
+code  48  f    52.68 MHz  vctrl 1.221 V
+code  56  f    59.45 MHz  vctrl 1.097 V
+code  64  f    66.32 MHz  vctrl 0.975 V
+code  72  f    73.48 MHz  vctrl 0.851 V
+code  80  f    80.81 MHz  vctrl 0.727 V
+code  88  f    88.30 MHz  vctrl 0.603 V
+code  96  f    95.86 MHz  vctrl 0.480 V
+code 104  f   103.56 MHz  vctrl 0.356 V
+code 112  f   111.25 MHz  vctrl 0.233 V
+code 120  f   118.39 MHz  vctrl 0.109 V
+code 127  f   123.07 MHz  vctrl 0.000 V
+== corner ss
+
+code   0  f    11.90 MHz  vctrl 1.963 V
+code   8  f    16.30 MHz  vctrl 1.839 V
+code  16  f    21.03 MHz  vctrl 1.715 V
+code  24  f    26.07 MHz  vctrl 1.591 V
+code  32  f    31.36 MHz  vctrl 1.468 V
+code  40  f    36.91 MHz  vctrl 1.344 V
+code  48  f    42.68 MHz  vctrl 1.221 V
+code  56  f    48.66 MHz  vctrl 1.097 V
+code  64  f    54.70 MHz  vctrl 0.975 V
+code  72  f    60.99 MHz  vctrl 0.851 V
+code  80  f    67.38 MHz  vctrl 0.727 V
+code  88  f    73.90 MHz  vctrl 0.603 V
+code  96  f    80.43 MHz  vctrl 0.480 V
+code 104  f    87.05 MHz  vctrl 0.356 V
+code 112  f    93.66 MHz  vctrl 0.232 V
+code 120  f    99.98 MHz  vctrl 0.109 V
+code 127  f   104.34 MHz  vctrl 0.000 V
+== corner ff
+
+code   0  f    25.57 MHz  vctrl 1.963 V
+code   8  f    31.78 MHz  vctrl 1.839 V
+code  16  f    38.33 MHz  vctrl 1.715 V
+code  24  f    45.23 MHz  vctrl 1.591 V
+code  32  f    52.36 MHz  vctrl 1.468 V
+code  40  f    59.86 MHz  vctrl 1.344 V
+code  48  f    67.60 MHz  vctrl 1.221 V
+code  56  f    75.64 MHz  vctrl 1.097 V
+code  64  f    83.80 MHz  vctrl 0.975 V
+code  72  f    92.33 MHz  vctrl 0.851 V
+code  80  f   101.05 MHz  vctrl 0.727 V
+code  88  f   110.00 MHz  vctrl 0.603 V
+code  96  f   119.05 MHz  vctrl 0.480 V
+code 104  f   128.29 MHz  vctrl 0.356 V
+code 112  f   137.44 MHz  vctrl 0.233 V
+code 120  f   145.50 MHz  vctrl 0.109 V
+code 127  f   150.64 MHz  vctrl -0.000 V

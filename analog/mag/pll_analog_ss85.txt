@@ -1,0 +1,18 @@
+
+code   0  f    10.82 MHz  vctrl 1.784 V
+code   8  f    15.12 MHz  vctrl 1.671 V
+code  16  f    19.84 MHz  vctrl 1.559 V
+code  24  f    24.92 MHz  vctrl 1.446 V
+code  32  f    30.29 MHz  vctrl 1.334 V
+code  40  f    35.97 MHz  vctrl 1.222 V
+code  48  f    41.85 MHz  vctrl 1.109 V
+code  56  f    47.93 MHz  vctrl 0.997 V
+code  64  f    54.06 MHz  vctrl 0.886 V
+code  72  f    60.40 MHz  vctrl 0.773 V
+code  80  f    66.82 MHz  vctrl 0.661 V
+code  88  f    73.31 MHz  vctrl 0.548 V
+code  96  f    79.77 MHz  vctrl 0.436 V
+code 104  f    86.29 MHz  vctrl 0.324 V
+code 112  f    92.70 MHz  vctrl 0.211 V
+code 120  f    98.57 MHz  vctrl 0.099 V
+code 127  f   102.46 MHz  vctrl -0.000 V
