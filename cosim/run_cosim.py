@@ -15,6 +15,7 @@ The set (names for --only, or plan numbers):
   6 reset            tt, rst_n low 1 us at 100 us       LOCK clears, loop re-locks
   7 supply_step      tt, VDD 3.3 -> 3.1 V at 100 us
   8 spectrum         tt, 200 us, FFT of CLK_OUT
+  9 fft_on / fft_off tt, 300 us, OL_EN high / low      VOUT spectrum from 50 us after LOCK (spectrum.txt)
 
 Example (from the repo root):
   python3 cosim/run_cosim.py --pex analog/mag/pll_analog_pex.spice \\
@@ -47,6 +48,9 @@ RUNS = [
     ("reset",       "6", dict(tstop=200e-6, rst_pulse=100e-6)),
     ("supply_step", "7", dict(tstop=200e-6, vdd_step=(100e-6, 3.1))),
     ("spectrum",    "8", dict(tstop=200e-6)),
+    # not part of "make runs": "make fft" runs plan 9
+    ("fft_on",      "9", dict(tstop=300e-6, fft=(50e-6, 10e-6))),
+    ("fft_off",     "9", dict(tstop=300e-6, ol_en=0, fft=(50e-6, 10e-6))),
 ]
 NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|nan"
 RESULT_RE = re.compile(rf"^\s*MC\s+(\w+)\s*=\s*({NUM})\s*$", re.M | re.I)

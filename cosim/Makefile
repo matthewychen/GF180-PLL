@@ -5,6 +5,7 @@
 #   make -C cosim smoke        compile the RTL + 20 us check (bit order, CLK_OUT running)
 #   make -C cosim runs         the 11 full runs (lock, corners, gains, reset, VDD step, spectrum)
 #   make -C cosim mc           Monte Carlo: N_MC random chips at 3.0 V, 85 C
+#   make -C cosim fft          2 runs of 300 us (OL_EN high, low): VOUT spectrum from 50 us after LOCK
 #   make -C cosim all          smoke + runs + mc
 #
 # Outputs go to cosim/out/ (git-ignored). A finished stage is not rerun unless its inputs
@@ -59,7 +60,7 @@ RUNS  := $(OUT)/runs/summary.txt
 MC_TB := $(OUT)/mc_tb/cosim_mc.spice.tmpl
 MC    := $(OUT)/mc/summary.txt
 
-.PHONY: help all build smoke runs mc check-tools clean
+.PHONY: help all build smoke runs mc fft check-tools clean
 
 help:
 	@echo "  check-tools  ngspice, verilator/iverilog, numpy and the PDK present?"
@@ -67,6 +68,7 @@ help:
 	@echo "  smoke        20 us run: CLK_OUT must run, VCTRL during reset must be ~0.98 V"
 	@echo "  runs         11 runs: lock_tt, lock_tt_noprobe, ss_hot, ff_cold, gain_00/02/20/22, reset, supply_step, spectrum"
 	@echo "  mc           $(N_MC) Monte Carlo chips at $(MC_VDD) V, $(MC_TEMP) C (process, mismatch, resistor mismatch)"
+	@echo "  fft          2 runs of 300 us: VOUT spectrum from 50 us after LOCK, OL_EN high and low (plot: cosim/plot_fft.py)"
 	@echo "  all          smoke + runs + mc"
 	@echo "  clean        delete $(OUT)"
 	@echo "Knobs: JOBS=$(JOBS) N_MC=$(N_MC) ENGINE=$(ENGINE) BIT_ORDER=$(BIT_ORDER) PDK_ROOT=$(PDK_ROOT)"
@@ -101,6 +103,10 @@ $(SMOKE): $(DIGITAL) $(ANALOG_PEX) $(SCRIPTS)
 runs: $(RUNS)
 $(RUNS): $(SMOKE) $(SCRIPTS)
 	$(PYTHON) $(KIT)/run_cosim.py $(ARGS) --only 2,3,4,5,6,7,8 -j $(JOBS) -o $(OUT)/runs
+
+# Always reruns. Depends on the build only, so it does not make "runs" or "smoke" out of date.
+fft: $(DIGITAL)
+	$(PYTHON) $(KIT)/run_cosim.py $(ARGS) --only 9 -j 2 -o $(OUT)/fft
 
 $(MC_TB): $(DIGITAL) $(ANALOG_PEX) $(KIT)/make_cosim_tb.py | $(SMOKE)
 	mkdir -p $(dir $@)

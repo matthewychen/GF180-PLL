@@ -107,7 +107,10 @@ def port_order(digital, engine, decl_in, decl_out):
 
 def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb", pdk=DEFAULT_PDK,
                   corner="typical", mc=False, vdd=3.3, temp=27, kp=0, ki=1, ol_en=1,
-                  tstop=130e-6, tmax=None, rst_pulse=None, vdd_step=None, title=""):
+                  tstop=130e-6, tmax=None, rst_pulse=None, vdd_step=None, title="", fft=None):
+    """fft=(wait, segment): also write spectrum.txt, the averaged spectrum of VOUT. It starts
+    `wait` after LOCK rises (or 150 us before tstop if LOCK never rises) and averages Hann
+    segments of length `segment` with 50 % overlap up to tstop."""
     fixed = {"VDD": "vdd", "VSS": "0", "ol_en": "ol_en", "vpad": "vpad", "VOUT": "vout"}
     fixed.update({f"b[{k}]": f"b{k}" for k in range(7)})
     missing = [p for p in fixed if p not in ports]
@@ -199,6 +202,50 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
     vco_rst_td = max(0.0, RELEASE - 0.6e-6)   # after the DAC has settled from power-up
     vco_end_td = max(0.0, tstop - 2e-6)
 
+    fft_block = ""
+    if fft:
+        wait, seg = fft
+        fft_block = f"""* ---- VOUT spectrum: from {wait * 1e6:g} us after LOCK rises to the end, {seg * 1e6:g} us Hann segments, 50 % overlap ----
+let t_fft_lock = {max(0.0, tstop - 150e-6 - wait):.6g}
+meas tran t_fft_lock when v(lock)={half:.4g} rise=1
+let t_fft = t_fft_lock + {wait:.6g}
+let t_fft_us = t_fft*1e6
+echo MC fft_start_us = $&t_fft_us
+set tp = $curplot
+set specwindow=hanning
+linearize v(vout)
+set lp = $curplot
+let dt = time[1] - time[0]
+let nhalf = floor({seg:.6g}/dt/2 + 0.5)
+let nseg = 2*nhalf
+let iskip = ceil(({{$tp}}.t_fft - time[0])/dt)
+let nwin = floor((length(time) - iskip)/nhalf) - 1
+set nwin = $&nwin
+set k = 0
+repeat $nwin
+  setplot $lp
+  let i1 = iskip + $k*nhalf
+  let i2 = i1 + nseg - 1
+  setplot new
+  let time = {{$lp}}.time[{{$lp}}.i1,{{$lp}}.i2]
+  let vco = {{$lp}}.v(vout)[{{$lp}}.i1,{{$lp}}.i2]
+  setscale time
+  fft vco
+  if $k = 0
+    set sp = $curplot
+    let psum = mag(vco)^2
+  else
+    let {{$sp}}.psum = {{$sp}}.psum + mag(vco)^2
+  end
+  let kk = $k + 1
+  set k = $&kk
+end
+setplot $sp
+let mag_avg = db(sqrt(psum/$k))
+wrdata spectrum.txt mag_avg
+echo MC fft_segments = $k
+"""
+
     inst, cur = [], "Xana"
     for n in nodes:
         if len(cur) + len(n) > 90:
@@ -278,7 +325,7 @@ let f_vco_end = 20/(tv_d-tv_c)/1e6
 echo MC f_vco_end_mhz = $&f_vco_end
 meas tran vout_pp pp v(vout) from={vco_end_td:.6g} to={tstop:.6g}
 echo MC vout_pp = $&vout_pp
-.endc
+{fft_block}.endc
 .end
 """
 
@@ -305,6 +352,8 @@ def main():
     ap.add_argument("--tmax", type=si, help="max time step (default: ngspice chooses)")
     ap.add_argument("--rst-pulse", type=si)
     ap.add_argument("--vdd-step", help="TIME:VOLTS, e.g. 100u:3.1")
+    ap.add_argument("--fft-wait", type=si, help="also write spectrum.txt (VOUT), starting this long after LOCK rises")
+    ap.add_argument("--fft-seg", type=si, default=si("10u"), help="FFT segment length (default 10u)")
     a = ap.parse_args()
 
     step = None
@@ -314,7 +363,8 @@ def main():
     netlist, ports = prepare_analog(a.pex, a.res_mismatch, Path(a.out).resolve().parent)
     tb = make_cosim_tb(netlist, ports, Path(a.digital).resolve(), engine=a.engine, bit_order=a.bit_order,
                        pdk=a.pdk, corner=a.corner, mc=a.mc, vdd=a.vdd, temp=a.temp, kp=a.kp, ki=a.ki,
-                       ol_en=a.ol_en, tstop=a.tstop, tmax=a.tmax, rst_pulse=a.rst_pulse, vdd_step=step)
+                       ol_en=a.ol_en, tstop=a.tstop, tmax=a.tmax, rst_pulse=a.rst_pulse, vdd_step=step,
+                       fft=(a.fft_wait, a.fft_seg) if a.fft_wait else None)
     Path(a.out).write_text(tb)
     print(f"wrote {a.out}")
 
