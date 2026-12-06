@@ -65,7 +65,7 @@ module pll_digital #(
     pi_filter #(.ONE_SIDED_KP(ONE_SIDED_KP)) u_pi_filter (
         .clk   (clk),
         .rst_n (rst_n),
-        .early (early),
+        .early (early_raw),
         .kp_sel(kp_sel),
         .ki_sel(ki_sel),
         .nudge_up(nudge_up),

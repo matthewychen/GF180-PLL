@@ -3,6 +3,9 @@
 *.vcd
 *.fst
 *.fst.hier
+*.pyc
+__pycache__
+out
 runs
 tt_submission
 src/user_config.json
@@ -23,3 +26,4 @@ mag/*_vout_done.mag
 mag/*_flooded.mag
 analog/mag/*.ext
 precheck_reports/
+tools_testplan_20261001.pdf

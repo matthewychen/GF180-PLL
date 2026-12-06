@@ -16,35 +16,35 @@ module lock_detector #(
     output wire lock    // to uo_out[1]
 );
 
-    reg                               last_bit;
-    reg [$clog2(MAX_RUN+1)-1:0]       length_counter;  // = current run length (1..MAX_RUN)
+    reg                               last_early;
+    reg [$clog2(MAX_RUN+1)-1:0]       length_counter;  // number of early-early-early or late-late-late etc. in a row
     reg [$clog2(LOCK_CYCLES+1)-1:0]   quiet_counter;   // cycles since last over-long run
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            last_bit       <= 1'b0;
+            last_early       <= 1'b0;
             length_counter <= 0;
             quiet_counter  <= 0;
         end else if (!freq_ok) begin
             // wrong frequency: not locked, start the quiet count again
-            last_bit       <= early;
+            last_early       <= early;
             length_counter <= 1;
             quiet_counter  <= 0;
         end else begin
-            last_bit <= early;
+            last_early <= early; //log for next cycle
 
-            if (early == last_bit) begin
+            if (early == last_early) begin //same as last cycle?
 
-                if (length_counter == MAX_RUN) begin
+                if (length_counter == MAX_RUN) begin //too many consecutive early or late
                     quiet_counter <= 0;
 
-                end else begin
+                end else begin //consecutive early late that is still tolerable
                     length_counter <= length_counter + 1;
                     if (quiet_counter != LOCK_CYCLES)
                         quiet_counter <= quiet_counter + 1;
                 end
 
-            end else begin
+            end else begin //consecutive early-late chain broken
                 length_counter <= 1;
                 if (quiet_counter != LOCK_CYCLES)
                     quiet_counter <= quiet_counter + 1;
@@ -52,7 +52,7 @@ module lock_detector #(
         end
     end
 
-    assign lock = (quiet_counter == LOCK_CYCLES);
+    assign lock = (quiet_counter == LOCK_CYCLES); //been locked for at least N cycles, and early-late chains are not too long
 
 endmodule
 

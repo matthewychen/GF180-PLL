@@ -42,6 +42,9 @@ A **lock detector** watches the EARLY stream. While the loop is acquiring freque
 | DAC | 6-bit, 0.4–1.4 V, ~16 mV/code | 7-bit, 0–1.95 V, ~15.5 mV/code |
 | Frequency step | ~1 MHz per code | ~1 MHz per code |
 | Proportional kick | ±Kp | +Kp when late, 0 when early (one-sided) |
+| Kp steps (KP_SEL 0–3) | 1, 2, 4, 8 codes | 1/2, 1, 2, 4 codes |
+| Filter output | top 7 bits of the integrator, fraction dropped | integrator + Kp kept to 1/32 code; the fraction the DAC cannot show is added in the next cycle (first-order sigma-delta), with a random 0–7/32 code dither from a 16-bit LFSR |
+| Filter registers | rising edge of the reference clock | falling edge, so the DAC moves 50 ns after each phase decision instead of 100 ns |
 
 An earlier version used a 6-bit DAC over the same 0–1.95 V range (~31 mV, ~2 MHz per code) with a symmetric ±Kp kick.
 Each locked dither jump was then 2 codes, about 4 MHz, which smeared the VCO spectrum into a ±4 MHz hump around 80 MHz.
@@ -50,20 +53,23 @@ The 7-bit DAC halves the step, and the one-sided kick halves the number of codes
 
 ### Note: loop gain and dither
 
-A bang-bang loop never sits still. Every reference cycle it nudges the DAC code up or down by the proportional step Kp,
-so the code always dithers around the locked value. The size of that dither is set by Kp. In behavioral simulation
-(`test/tb_pll_closed_loop.v`, tt corner, Matthew's VCO table, one-sided kick) the locked behavior is:
+A bang-bang loop never sits still. Every reference cycle the proportional step Kp moves the DAC code, so the code
+always moves around the locked value. With whole-code steps the code repeated a short pattern in lock, which put
+spurs about 0.8 MHz from the 80 MHz carrier. The filter now keeps the part of a code that the DAC cannot show and adds
+it in the next cycle, and adds a small random number before rounding, so the average code is exact to 1/32 code and
+the pattern does not repeat. In behavioral simulation (`test/tb_pll_closed_loop.v`, tt corner, Matthew's VCO table,
+one-sided kick, KI_SEL = 0) the locked behavior is:
 
 | KP_SEL | Kp step | Code dither (max − min) | Within ±62 mV (old ±2-code spec) | CLK_OUT phase error (mean / max) |
 |---|---|---|---|---|
-| 0 | 1 code  | 2 (31 mV)  | yes | ~1.5 ns / ~3 ns |
-| 1 | 2 codes | 3 (46 mV)  | yes | ~1.3 ns / ~3.4 ns |
-| 2 | 4 codes | 5 (77 mV)  | yes | ~2 ns / ~5 ns |
-| 3 | 8 codes | 9 (139 mV) | no  | ~5 ns / ~11 ns |
+| 0 | 1/2 code | 2 (31 mV) | yes | ~0.4 ns / ~1.4 ns |
+| 1 | 1 code   | 2 (31 mV) | yes | ~0.5 ns / ~1.5 ns |
+| 2 | 2 codes  | 4 (62 mV) | yes | ~0.8 ns / ~2.2 ns |
+| 3 | 4 codes  | 5 (77 mV) | yes | ~1.7 ns / ~3.4 ns |
 
 KP_SEL = 0 is the intended operating point. The larger settings are kept for experiments: they pull in from further away,
-but dither more. Common ways to reduce dither further, such as gear shifting or a finer proportional tuning path, were
-considered and not implemented.
+but dither more. In transistor-level co-simulation (tt, schematic VCO and DAC) the strongest spur next to 80 MHz fell from
+-5 dBc to -26 dBc with the analog pin on, and from -9 dBc to -20.5 dBc with it off.
 
 ### Frequency acquisition
 

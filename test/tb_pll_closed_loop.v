@@ -88,7 +88,7 @@ module tb_pll_closed_loop #(
     // (code = integrator + Kp/2 +/- Kp/2), so add that back.
     function real favg_now(input dummy);
         favg_now = f_of_code(dut.u_pi_filter.acc / ACC_PER_CODE
-                             + (ONE_SIDED_KP ? (1 << kp_sel) / 2.0 : 0.0));
+                             + (ONE_SIDED_KP ? (1 << kp_sel) / 4.0 : 0.0));
     endfunction
     `define INTEG_NOW (dut.u_pi_filter.acc / ACC_PER_CODE)
 `endif

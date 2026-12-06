@@ -9,13 +9,16 @@
 // so the locked code zigzags over Kp codes instead of 2 x Kp. Equivalent to a half-size symmetric kick
 // plus a +Kp/2 offset, which the integrator absorbs by settling Kp/2 codes lower.
 // ONE_SIDED_KP = 0: symmetric kick (early -> integrator - Kp, late -> integrator + Kp).
+//
+// The DAC takes whole codes only. The fraction that is dropped in one cycle is kept in sd and
+// added back in the next cycle, so the average code equals integrator + Kp to 1/32 code.
 module pi_filter #(
     parameter ONE_SIDED_KP = 1
 ) (
     input  wire clk,   // 10 MHz reference
     input  wire rst_n, // active-low reset
-    input  wire early, // from PFD: 1 = VCO too fast, 0 = too slow
-    input  wire [1:0] kp_sel, // ui_in[5:4]: Kp = 1, 2, 4, 8 codes (1 code = ~15.5 mV)
+    input  wire early, // straight from the PFD flip-flop: 1 = VCO too fast, 0 = too slow
+    input  wire [1:0] kp_sel, // ui_in[5:4]: Kp = 1/2, 1, 2, 4 codes (1 code = ~15.5 mV)
     input  wire [1:0] ki_sel, // ui_in[7:6]: Ki = 1/32, 1/16, 1/8, 1/4 code
     input  wire nudge_up,     // from freq_acq: integrator + 2 codes this cycle
     input  wire nudge_dn,     // from freq_acq: integrator - 2 codes this cycle
@@ -33,11 +36,13 @@ module pi_filter #(
     reg  [11:0] acc; // integrator register
     reg  [11:0] acc_pi;   // integrator after the normal PI step
     reg  [11:0] acc_next; // integrator value for next cycle (PI step + nudge)
-    reg  [7:0]  code_sum; // 8 bits so overflow or underflow shows in bit 7
+    reg  [12:0] pi_sum;   // integrator + Kp, in 1/32 code. 13 bits: 4095 + 128 does not fit in 12
     reg  [6:0]  code_next; // output code for next cycle
+    reg  [5:0]  sd;       // part of pi_sum that the DAC has not received yet, in 1/32 code (0..38)
+    reg  [15:0] lfsr;     // random-bit generator for the dither (must never be 0)
 
     wire [11:0] ki_step = 12'd1 << ki_sel; // 1, 2, 4, 8 thirty-seconds of a code
-    wire [6:0]  kp_step = 7'd1  << kp_sel; // 1, 2, 4, 8 codes
+    wire [12:0] kp_frac = 13'd16 << kp_sel; // 16, 32, 64, 128 thirty-seconds = 1/2, 1, 2, 4 codes
 
      // Integral path: step down if early, up if late, stop at the ends
     always @(*) begin
@@ -57,31 +62,49 @@ module pi_filter #(
             acc_next = acc_pi;
     end
 
-    // Proportional path
+    // Proportional path, in 1/32 code
     always @(*) begin
-        if (early) begin
-            if (ONE_SIDED_KP != 0)
-                code_sum = {1'b0, acc_next[11:5]};
-            else
-                // Extend to 8 bits to catch underflow below 0
-                code_sum = {1'b0, acc_next[11:5]} - {1'b0, kp_step};
-            // If bit 7 is set, we underflowed below 0 -> clamp to 0
-            code_next = code_sum[7] ? 7'd0 : code_sum[6:0];
-        end else begin
-            code_sum = {1'b0, acc_next[11:5]} + {1'b0, kp_step};
-            // If bit 7 is set, we exceeded 127 -> clamp to 127
-            code_next = code_sum[7] ? 7'd127 : code_sum[6:0];
-        end
+        if (!early) //late
+            pi_sum = {1'b0, acc_next} + kp_frac;
+        else if (ONE_SIDED_KP != 0) //early AND one sided
+            pi_sum = {1'b0, acc_next};
+        else //early AND symmetric
+            // Symmetric kick: stop at 0
+            pi_sum = ({1'b0, acc_next} >= kp_frac) ? {1'b0, acc_next} - kp_frac : 13'd0;
     end
 
-    // Registers: update once per reference cycle, on the rising edge
-    always @(posedge clk or negedge rst_n) begin
+
+    wire [12:0] tot  = pi_sum + {7'd0, sd};                           // current true total, pre-dither
+    wire [2:0]  dith = (tot < {10'd0, lfsr[2:0]}) ? 3'd0 : lfsr[2:0]; // 0..7 random dither values
+    wire [12:0] totd = tot - {10'd0, dith};                           // subtract the dither value from the current total to get total after dither
+    wire [5:0]  sd_next = {1'b0, totd[4:0]} + {3'd0, dith};           // add back what was lost on dither last cycle to current cycle, as well as dropped bits
+
+    always @(*) begin
+        //totd[12:5]: we only rounda t the last step
+        code_next = (totd[12:5] > 8'd127) ? 7'd127 : totd[11:5];
+    end
+
+    // 16-bit LFSR with taps 16, 14, 13, 11 (maximum length), three shifts per cycle,
+    // so lfsr[2:0] holds three new bits in each cycle
+    wire [15:0] lfsr_next = {lfsr[2] ^ lfsr[4] ^ lfsr[5] ^ lfsr[7],
+                             lfsr[1] ^ lfsr[3] ^ lfsr[4] ^ lfsr[6],
+                             lfsr[0] ^ lfsr[2] ^ lfsr[3] ^ lfsr[5],
+                             lfsr[15:3]};
+
+    // Registers: update once per reference cycle, on the FALLING edge.
+    // The PFD samples on the rising edge, so early has had half a cycle to settle,
+    // and the new code reaches the DAC half a cycle after the sample, not one cycle after.
+    always @(negedge clk or negedge rst_n) begin
         if (!rst_n) begin
             acc  <= MID;
             code <= 7'd64;
+            sd   <= 6'd0;
+            lfsr <= 16'hACE4;
         end else begin
             acc  <= acc_next;
             code <= code_next;
+            sd   <= sd_next;
+            lfsr <= lfsr_next;
         end
     end
 

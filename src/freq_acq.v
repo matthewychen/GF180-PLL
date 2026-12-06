@@ -33,7 +33,7 @@ module freq_acq #(
     localparam signed [CNT_W+1:0] TOL_LOCK_S = TOL_LOCK;
 
     // ---------------- clk domain: window timer ----------------
-    reg [WIN_W-1:0] win_cnt;
+    reg [WIN_W-1:0] win_cnt; //reference cycles in window
     reg             win_tog;
 
     always @(posedge clk or negedge rst_n) begin
@@ -42,18 +42,18 @@ module freq_acq #(
             win_tog <= 1'b0;
         end else begin
             win_cnt <= win_cnt + 1'b1;          // wraps every WINDOW cycles
-            if (win_cnt == WIN_LAST)
+            if (win_cnt == WIN_LAST)            //WIN_LAST = 32. we reached 32 refclk cycles in the current window
                 win_tog <= ~win_tog;
         end
     end
 
     // ---------------- vco domain: cycle counter ----------------
-    reg [2:0]       win_sync;     // [1:0] synchronizer, [2] edge detect
+    reg [2:0]       win_sync;     // need to sync clk signal to vco_clk
     reg [CNT_W-1:0] vco_cnt;
     reg [CNT_W-1:0] cnt_snap;
     reg             snap_tog;
 
-    wire win_edge = win_sync[2] ^ win_sync[1];
+    wire win_edge = win_sync[2] ^ win_sync[1]; //detect when there is a new window
 
     always @(posedge vco_clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -63,24 +63,24 @@ module freq_acq #(
             snap_tog <= 1'b0;
         end else begin
             win_sync <= {win_sync[1:0], win_tog};
-            if (win_edge) begin
-                cnt_snap <= vco_cnt;
+            if (win_edge) begin                 //reset per-window counter
+                cnt_snap <= vco_cnt;            //snapshot the end of curr window
                 vco_cnt  <= 1;                  // this cycle is the first of the next window
                 snap_tog <= ~snap_tog;
-            end else if (vco_cnt != CNT_MAX) begin
+            end else if (vco_cnt != CNT_MAX) begin //increment vco cycles in current window
                 vco_cnt  <= vco_cnt + 1'b1;     // saturate rather than wrap
             end
         end
     end
 
-    // ---------------- clk domain: decision ----------------
-    reg [2:0] snap_sync;          // [1:0] synchronizer, [2] edge detect
+    // ---------------- clk domain: decision based on vco_cnt ----------------
+    reg [2:0] snap_sync;          // need to sync vco_clk signal to clk
     reg       primed;             // first window after reset is partial: skip it
     reg [WIN_W+1:0] since_snap;   // watchdog: clk cycles since the last result
     localparam [WIN_W+1:0] STALE = {(WIN_W+2){1'b1}};   // ~4 windows
 
     wire snap_edge = snap_sync[2] ^ snap_sync[1];
-    wire signed [CNT_W+1:0] err = $signed({2'b00, cnt_snap}) - EXP_S;
+    wire signed [CNT_W+1:0] err = $signed({2'b00, cnt_snap}) - EXP_S; //how much the snapshot value differs from expected
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -95,19 +95,17 @@ module freq_acq #(
             nudge_up  <= 1'b0;
             nudge_dn  <= 1'b0;
 
-            // If the VCO stops (e.g. ena low) no results arrive: don't let a
-            // stale freq_ok keep LOCK high.
+            // If the VCO stops (e.g. ena low) no results arrive: don't let a stale freq_ok keep LOCK high. So count the 
             if (snap_edge)
                 since_snap <= 0;
             else if (since_snap != STALE)
                 since_snap <= since_snap + 1'b1;
-            else
-                freq_ok <= 1'b0;
+            else if (since_snap == STALE)
+                freq_ok <= 1'b0; //VCO has stopped so since_snap has hit a threshold, freq is no longer ok
 
             if (snap_edge) begin
-                if (!primed) begin
-                    primed <= 1'b1;
-                end else begin
+                primed <= 1'b1;
+                if(primed) begin //avoids asserting results on very first window after reset as it may be incomplete
                     nudge_up <= (err < -TOL_ACQ_S);
                     nudge_dn <= (err >  TOL_ACQ_S);
                     freq_ok  <= (err >= -TOL_LOCK_S) && (err <= TOL_LOCK_S);
