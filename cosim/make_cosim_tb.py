@@ -172,7 +172,9 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
     kick = (f".ic v(xana.vco_0_vco_stage_1_in)=0 v(xana.vco_0_vco_stage_2_in)={vdd} "
             f"v(xana.vco_0_vco_stage_3_in)=0 v(xana.vco_0_vco_stage_4_in)={vdd} v(xana.vco_0_vco_buf_0_a)=0\n"
             f".ic v(xana.xvco_0.vco_stage_1_in)=0 v(xana.xvco_0.vco_stage_2_in)={vdd} "
-            f"v(xana.xvco_0.vco_stage_3_in)=0 v(xana.xvco_0.vco_stage_4_in)={vdd} v(xana.xvco_0.vco_buf_0_a)=0")
+            f"v(xana.xvco_0.vco_stage_3_in)=0 v(xana.xvco_0.vco_stage_4_in)={vdd} v(xana.xvco_0.vco_buf_0_a)=0\n"
+            f".ic v(xana.vco_0/vco_stage_1/in)=0 v(xana.vco_0/vco_stage_2/in)={vdd} "
+            f"v(xana.vco_0/vco_stage_3/in)=0 v(xana.vco_0/vco_stage_4/in)={vdd} v(xana.vco_0/vco_buf_0/a)=0")
     rst_pwl = f"0 0 {RELEASE:.6g} 0 {RELEASE + 1e-9:.6g} {vdd}"
     if rst_pulse:
         rst_pwl += f" {rst_pulse:.6g} {vdd} {rst_pulse + 1e-9:.6g} 0 {rst_pulse + 1e-6:.6g} 0 {rst_pulse + 1.001e-6:.6g} {vdd}"
@@ -180,7 +182,10 @@ def make_cosim_tb(netlist, ports, digital, *, engine="verilator", bit_order="msb
     window = min(10e-6, tstop / 2)
     nper = max(1, round(window / 100e-9))
     t1 = max(0.0, tstop - window - 1e-6)
-    vctrl = "v(xana.vco_0_vctrl)"
+    # Magic 8.3.573 (extraction of 2026-12-05) writes sub-cell node names with "/" (vco_0/VCTRL).
+    # The extraction of 2026-11-29 used "_" (vco_0_VCTRL). The .ic lines above cover both.
+    slash = "vco_0/VCTRL" in Path(netlist).read_text()
+    vctrl = "v(xana.vco_0/vctrl)" if slash else "v(xana.vco_0_vctrl)"
     saves = ["v(clk)", "v(clk_out)", "v(lock)", "v(vpad)", "v(rst_n)", "v(vdd)", vctrl]
     half = vdd / 2 if not vdd_step else min(vdd, vdd_step[1]) / 2
     th = vdd / 2
