@@ -56,6 +56,25 @@ For testing the Digital components more quickly than doing a full analog sim, we
 
 ![Behavioural loop](images/test_behavioural.png)
 
+Each digital block also has its own unit testbench (`tb_fb_divider`, `tb_pi_filter`, `tb_freq_acq`, `tb_lock_detector`, `tb_phase_detector`). Everything runs with `bash test/run_unit_tests.sh`, which CI also runs on every push.
+
+![Re-lock across corners](images/waves_corners.png)
+
+Three acquisitions back to back (KP_SEL 0, KI_SEL 0), with the VCO model switched from tt to ss to ff. Each time LOCK drops, the code moves to the value that gives 80 MHz at that corner (higher for ss, lower for ff), and LOCK comes back.
+
+### Digital Hardening
+
+Gabe hardened the digital block (`pll_digital`) with LibreLane as a 300 x 140 um macro. Its pins sit on the top edge, facing the TT pins, and on the bottom edge, facing the analog block, so the top-level wires are short and don't cross.
+
+| Item | Result |
+|---|---|
+| Libraries | gf180mcu_fd_sc_mcu7t5v0, 3.3 V corners (tt 3.3 V, ss 3.0 V 125 C, ff 3.6 V -40 C) |
+| Routing layers | Metal1 to Metal4 (Metal5 is reserved by Tiny Tapeout) |
+| Utilization | 68 % |
+| Setup / hold slack | +0.58 ns / +0.20 ns, no violations at any corner |
+| Static IR drop | 1.22 mV worst case (0.04 % of 3.3 V) |
+| DRC / LVS / antenna | Clean |
+
 ### Gate-level Netlist Check
 
 After Gabe hardened the digital block, we ran the same digital testbench on the gate-level netlist (`digital/pll_digital/pll_digital.nl.v`) with the GF180 standard-cell models. All 48 cases lock again, and from the same start the code matches the RTL in every cycle. So the logic of the netlist is good and the netlist generation didn't screw up, hooray. 
