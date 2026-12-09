@@ -63,6 +63,10 @@ All other outputs are tied low.
 
 ### Analog topology
 
+7-bit R-2R ladder
+
+![](images/dac_topology.png)
+
 Ring VCO: 5-stage current-starved ring oscillator
 
 ![](images/vco_topology.png)
