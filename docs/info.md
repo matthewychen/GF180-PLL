@@ -19,6 +19,8 @@ A **lock detector** watches the EARLY stream. While the loop is acquiring freque
 a) no run of identical decisions was longer than 255 **and** 
 b) the VCO cycle count stayed within about 2% of the expected count (256). 
 
+![](images/block_diagram.png)
+
 ### Specifications
 
 | Item | Value |
@@ -58,6 +60,12 @@ All other outputs are tied low.
 | 3 | 4 codes | 3 | 1/4 code |
 
 **Use KP_SEL 0 with KI_SEL 0 or 1.** KP_SEL 0 with KI_SEL 2 or 3 does not lock. Larger KP_SEL settings react faster but give more jitter. KI_SEL 3 is for experiments only.
+
+### Analog topology
+
+Ring VCO: 5-stage current-starved ring oscillator
+
+![](images/vco_topology.png)
 
 ### Dithering and PI Filter
 
